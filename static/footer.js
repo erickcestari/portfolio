@@ -3,7 +3,7 @@
 // bitcoin address; and `$ fortune`, a different line from the footer's list
 // on every load, or the day's own line on Bitcoin's birthdays.
 
-import { copyButton } from "./copy.js";
+import { armCopy } from "./copy.js";
 import { bitcoinDay, now } from "./today.js";
 
 // ---- Back to top ----
@@ -32,8 +32,9 @@ toTop.addEventListener("click", (event) => {
 
 // ---- [copy] for the values marked data-copy ----
 
+// The buttons are in the markup, so the lines do not widen when this runs.
 for (const line of document.querySelectorAll("footer [data-copy]")) {
-    line.append(" ", copyButton(() => line.dataset.copy, line.dataset.copyLabel, "copy-inline"));
+    armCopy(line.querySelector(".copy-inline"), () => line.dataset.copy);
 }
 
 // ---- $ fortune ----

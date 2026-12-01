@@ -313,6 +313,19 @@ footer::after {
     }
 }
 
+/* Where sky.js will run, the sky waits for it: painting the fallback first
+   would show every star and figure jump to tonight's places on load. */
+@media (scripting: enabled) {
+    :root:not([data-sky])::before,
+    :root:not([data-sky]) body::before,
+    :root:not([data-sky]) header::before,
+    :root:not([data-sky]) header::after,
+    :root:not([data-sky]) main::before,
+    :root:not([data-sky]) main::after {
+        visibility: hidden;
+    }
+}
+
 /* Where a post's contents float in the right margin, the moon and sun step
    over to the left one, and the bitcoin sign, which a long contents list
    would run into, sits this page out. */
@@ -1140,6 +1153,15 @@ button.ledger-tag[aria-pressed="true"] {
 .ledger-ago {
     display: block;
     opacity: 0.75;
+}
+
+/* Its line and width, held before ledger.js runs so the list does not jump;
+   19ch fits the widest note, "~100,000 blocks ago". */
+@media (scripting: enabled) {
+    .ledger-block {
+        min-height: 2lh;
+        min-width: 19ch;
+    }
 }
 
 /* ---- Bookshelf: CSS 3D books ----
@@ -2227,6 +2249,13 @@ article pre.stamp {
     color: var(--ink);
 }
 
+/* In the markup so they hold their space from the first paint; dead without footer.js. */
+@media (scripting: none) {
+    .copy-inline {
+        display: none;
+    }
+}
+
 /* ---- "continue at 42%" when a post is reopened (post.js) ---- */
 .resume {
     position: fixed;
@@ -2409,6 +2438,11 @@ article img.is-zoomable {
     .ledger-date,
     .ledger-block {
         text-align: left;
+    }
+
+    /* The block shares no column with the title here, so its width moves nothing. */
+    .ledger-block {
+        min-width: 0;
     }
 
     .hp-total-value {

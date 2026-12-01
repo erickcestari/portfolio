@@ -10,8 +10,13 @@ export function copyButton(value, label, className) {
     button.className = className;
     button.textContent = "copy";
     button.setAttribute("aria-label", label);
-    button.setAttribute("aria-live", "polite");
+    armCopy(button, value);
+    return button;
+}
 
+/** Makes an existing "copy" button copy `value()` when pressed. */
+export function armCopy(button, value) {
+    button.setAttribute("aria-live", "polite");
     let reset = 0;
     const show = (word) => {
         button.textContent = word;
@@ -22,5 +27,4 @@ export function copyButton(value, label, className) {
         const copied = navigator.clipboard?.writeText(value()) ?? Promise.reject();
         copied.then(() => show("copied!"), () => show("failed"));
     });
-    return button;
 }
