@@ -11,6 +11,7 @@ use pulldown_cmark::{
 use sha2::{Digest, Sha256};
 
 mod highlight;
+mod minify;
 mod randomart;
 mod timeline;
 use highlight::Highlighter;
@@ -59,8 +60,8 @@ struct Heading {
     text: String,
 }
 
-/// Renders `content/blog` and `templates` into `static`, relative to `root`.
-/// Returns the number of posts generated.
+/// Renders `content/blog` and `templates` into `static`, and minifies `assets`
+/// into it, relative to `root`. Returns the number of posts generated.
 pub fn generate(root: &Path) -> Result<usize, String> {
     let content_dir = root.join("content/blog");
     let static_dir = root.join("static");
@@ -156,6 +157,8 @@ pub fn generate(root: &Path) -> Result<usize, String> {
             layout.template(&templates_dir, page)?,
         )?;
     }
+
+    minify_assets(&root.join("assets"), &static_dir)?;
 
     Ok(posts.len())
 }
@@ -902,6 +905,30 @@ fn copy_assets(src: &Path, dst: &Path) -> Result<(), String> {
         let out = dst.join(name);
         fs::copy(&path, &out)
             .map_err(|e| format!("copy {} -> {}: {e}", path.display(), out.display()))?;
+    }
+    Ok(())
+}
+
+/// Writes a minified copy of each JS and CSS file under `src` to the same
+/// path under `dst`.
+fn minify_assets(src: &Path, dst: &Path) -> Result<(), String> {
+    let read_dir = fs::read_dir(src).map_err(|e| format!("read {}: {e}", src.display()))?;
+    for entry in read_dir.flatten() {
+        let path = entry.path();
+        let out = dst.join(entry.file_name());
+        if path.is_dir() {
+            fs::create_dir_all(&out).map_err(|e| format!("create {}: {e}", out.display()))?;
+            minify_assets(&path, &out)?;
+            continue;
+        }
+        let source = read(&path)?;
+        let minified = match path.extension().and_then(|e| e.to_str()) {
+            Some("js") => minify::js(&source),
+            Some("css") => minify::css(&source),
+            _ => Err("only .js and .css belong in assets/; put the rest in static/".into()),
+        }
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+        write(&out, minified)?;
     }
     Ok(())
 }

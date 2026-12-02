@@ -12,5 +12,10 @@
 /static/honeypot.html
 /static/sitemap.xml
 
+# Minified by blog-gen from assets/.
+/static/*.js
+/static/*.css
+/static/chip8/*.js
+
 # Built by `just wasm`.
 /static/chip8/chip8.wasm

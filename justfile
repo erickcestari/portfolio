@@ -14,7 +14,7 @@ _default:
 build:
     cargo build
 
-# Generate blog HTML from content/blog/*.md
+# Generate the site: blog HTML from content/ and minified JS/CSS from assets/
 blog:
     cargo run -p blog-gen --release
 
