@@ -1,6 +1,6 @@
-// The date behind the date-based touches: the moon's phase, December snow
-// and Bitcoin's anniversaries. `?sky-date=2026-12-24` in the URL pretends it
-// is that day, so a season can be checked out of season.
+// The date behind the date-based touches: the moon's phase and Bitcoin's
+// anniversaries. `?sky-date=2009-01-03` in the URL pretends it is that day,
+// so an occasion can be checked on any other.
 
 /** Now, or noon of the `sky-date` in the URL when it holds a valid date. */
 export function now() {

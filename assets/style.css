@@ -394,34 +394,11 @@ footer::after {
     to   { opacity: 0; transform: translate(-30vw, 15vw) rotate(-26.57deg); }
 }
 
-/* December snow from sky.js: each flake falls the height of the screen,
-   drifting sideways by its own --sway. */
-.snow {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.snow span {
-    position: absolute;
-    top: -2rem;
-    font-family: var(--mono);
-    color: var(--ink);
-    animation: snowfall linear infinite;
-}
-
-@keyframes snowfall {
-    to { transform: translate(var(--sway), calc(100vh + 2rem)); }
-}
-
-/* The cat that walks the bottom edge now and then (cat.js), behind the
-   text like the rest of the sky, so it never covers a line being read. */
+/* The cat that peeks up from the bottom edge now and then (cat.js), behind
+   the text like the rest of the sky, so it never covers a line being read. */
 .cat {
     position: fixed;
-    left: 0;
-    bottom: 0.25rem;
+    bottom: 0;
     z-index: -1;
     margin: 0;
     pointer-events: none;
@@ -430,6 +407,13 @@ footer::after {
     line-height: 1.1;
     white-space: pre;
     color: var(--muted);
+}
+
+/* Its song starts at its right ear; cat.js floats each note up from there. */
+.cat-note {
+    position: absolute;
+    top: 0;
+    left: 8ch;
 }
 
 ::selection {
@@ -2530,7 +2514,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help, .meteor, .snow, .cat {
+    .fortune, .keys-help, .meteor, .cat {
         display: none;
     }
 

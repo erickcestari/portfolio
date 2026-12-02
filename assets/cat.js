@@ -1,64 +1,85 @@
-// Now and then an ASCII cat, kin to the one in the portrait, walks along the
-// bottom of the screen, in either direction, and is gone.
+// Now and then an ASCII cat, kin to the fiddler in the portrait, peeks up
+// from the bottom edge, looks around, hums a few notes and ducks back down.
 
-// Facing right; two leg positions alternate as it walks.
-const BODY = [
-    " (\\           /\\_/\\",
-    "  \\\\_________/ o o \\",
-    "   \\___________=v=_/",
+// The tail's two swings. Each pose swaps its own eyes in for the "o.O".
+const FRAMES = [
+    [
+        "  _  ,/|",
+        " '\\`o.O'   _",
+        "  =(_*_)= (",
+        "    )U(  _)",
+        "   /   \\(",
+        "  (/`-'\\)",
+    ],
+    [
+        "  _  ,/|",
+        " '\\`o.O'  _",
+        "  =(_*_)=  )",
+        "    )U(  _(",
+        "   /   \\(",
+        "  (/`-'\\)",
+    ],
+].map((lines) => lines.join("\n"));
+const EYES = { ahead: "o.O", askance: "O.o", shut: "-.-", happy: "^.^" };
+// One pose per beat once it is up: a look around, a blink, a song, a blink.
+const ACT = [
+    "ahead", "ahead", "askance", "askance", "ahead", "ahead", "shut", "ahead",
+    "happy", "happy", "happy", "happy", "ahead", "shut", "ahead",
 ];
-const LEGS = ["    ||  ||   ||  ||", "    //  \\\\   //  \\\\"];
+const NOTES = ["♪", "♫"];
 
-const SPEED = 60; // px per second
-const STEP_MS = 220; // how often the legs change
-const FIRST = [10, 40]; // seconds before the first walk
-const BETWEEN = [60, 180]; // seconds between walks
-
-const MIRROR = { "/": "\\", "\\": "/", "(": ")", ")": "(", "<": ">", ">": "<" };
-
-/** The cat turned to face left: each line reversed, slants and brackets swapped. */
-function mirror(lines) {
-    const width = Math.max(...lines.map((l) => l.length));
-    return lines.map((l) => [...l.padEnd(width)].reverse().map((c) => MIRROR[c] ?? c).join(""));
-}
-
-function frames(facingLeft) {
-    return LEGS.map((legs) => {
-        const lines = [...BODY, legs];
-        return (facingLeft ? mirror(lines) : lines).join("\n");
-    });
-}
+const BEAT_MS = 600;
+const RISE_MS = 900;
+const NOTE_MS = 2400;
+const FIRST = [10, 40]; // seconds before the first visit
+const BETWEEN = [60, 180]; // seconds between visits
 
 const seconds = ([min, max]) => (min + Math.random() * (max - min)) * 1000;
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const frame = (eyes, swing) => FRAMES[swing].replace("o.O", EYES[eyes]);
 
-function walk() {
-    const facingLeft = Math.random() < 0.5;
-    const art = frames(facingLeft);
+/** A left offset along the bottom, in a side margin when one fits the cat. */
+function spot(width) {
+    const { left, right } = document.body.getBoundingClientRect();
+    const edge = document.documentElement.clientWidth;
+    const fits = [[0, left], [right, edge]].filter(([a, b]) => b - a >= width);
+    const [a, b] = fits.length ? fits[Math.floor(Math.random() * fits.length)] : [0, edge];
+    return a + Math.random() * Math.max(0, b - a - width);
+}
+
+/** A note that drifts up from the cat's head and fades. */
+function sing(cat) {
+    const note = document.createElement("span");
+    note.className = "cat-note";
+    note.textContent = NOTES[Math.floor(Math.random() * NOTES.length)];
+    cat.append(note);
+    const drift = (Math.random() * 3 - 1).toFixed(2);
+    note.animate(
+        [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${drift}em, -4em)` }],
+        { duration: NOTE_MS, easing: "ease-out" },
+    ).finished.then(() => note.remove());
+}
+
+async function visit() {
     const cat = document.createElement("pre");
     cat.className = "cat";
     cat.setAttribute("aria-hidden", "true");
-    cat.textContent = art[0];
+    // Its own text node, so redrawing the cat leaves the notes alone.
+    const art = cat.appendChild(document.createTextNode(frame("ahead", 0)));
     document.body.append(cat);
+    cat.style.left = `${spot(cat.offsetWidth).toFixed(0)}px`;
 
-    const width = cat.offsetWidth;
-    const from = facingLeft ? innerWidth : -width;
-    const to = facingLeft ? -width : innerWidth;
-    const duration = (Math.abs(to - from) / SPEED) * 1000;
-
-    let frame = 0;
-    const legs = setInterval(() => {
-        frame = (frame + 1) % art.length;
-        cat.textContent = art[frame];
-    }, STEP_MS);
-
-    cat.animate(
-        [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
-        { duration, easing: "linear" },
-    ).finished.then(() => {
-        clearInterval(legs);
-        cat.remove();
-        setTimeout(walk, seconds(BETWEEN));
-    });
+    const below = { transform: "translateY(100%)" };
+    const up = { transform: "none" };
+    await cat.animate([below, up], { duration: RISE_MS, easing: "ease-out" }).finished;
+    for (const [beat, eyes] of ACT.entries()) {
+        art.data = frame(eyes, beat % 2);
+        if (eyes === "happy") sing(cat);
+        await sleep(BEAT_MS);
+    }
+    await cat.animate([up, below], { duration: RISE_MS, easing: "ease-in", fill: "forwards" }).finished;
+    cat.remove();
+    setTimeout(visit, seconds(BETWEEN));
 }
 
-setTimeout(walk, seconds(FIRST));
+setTimeout(visit, seconds(FIRST));

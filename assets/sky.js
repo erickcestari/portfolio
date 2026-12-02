@@ -4,9 +4,8 @@
 // margins, clear of the text, of each other and of anything fixed there.
 // Without it, the stylesheet's fixed sky stays.
 //
-// Now and then a shooting star crosses the night. The calendar adds the
-// rest: snow through December, and on Bitcoin's birthdays the bitcoin
-// constellation is always out and a meteor shower greets the visitor.
+// Now and then a shooting star crosses the night. On Bitcoin's birthdays the
+// bitcoin constellation is always out and a meteor shower greets the visitor.
 // keys.js sets off the same shower on request.
 //
 // The moon is phase only, from the clock: no location, no requests. It is
@@ -187,11 +186,10 @@ function starLayer(random, count, star, figures) {
     return `url("data:image/svg+xml,${encodeURIComponent(svg + "</svg>")}")`;
 }
 
-// ---- Shooting stars, meteor shower and snow ----
+// ---- Shooting stars and meteor shower ----
 
 const TRAIL = "-------------";
 const SHOWER_METEORS = 16;
-const FLAKES = 48;
 
 /** How far "*" sits above the middle of a "-" in `el`'s face, in px. Every
  *  face raises the asterisk by its own amount, so it is measured, not guessed. */
@@ -247,27 +245,6 @@ function shootingStars() {
     }, 8000 + Math.random() * 10000);
 }
 
-/** Flakes of "*" and "." drifting down behind the page, already mid-fall
- *  when it loads: a negative delay starts each one partway down. */
-function snow() {
-    const field = document.createElement("div");
-    field.className = "snow";
-    field.setAttribute("aria-hidden", "true");
-    for (let n = 0; n < FLAKES; n++) {
-        const flake = document.createElement("span");
-        const fall = 12 + Math.random() * 18; // seconds to cross the screen
-        flake.textContent = Math.random() < 0.6 ? "*" : ".";
-        flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
-        flake.style.fontSize = `${(10 + Math.random() * 6).toFixed(0)}px`;
-        flake.style.opacity = (0.3 + Math.random() * 0.5).toFixed(2);
-        flake.style.animationDuration = `${fall.toFixed(1)}s`;
-        flake.style.animationDelay = `${(-Math.random() * fall).toFixed(1)}s`;
-        flake.style.setProperty("--sway", `${((Math.random() - 0.5) * 12).toFixed(1)}vw`);
-        field.append(flake);
-    }
-    document.body.append(field);
-}
-
 if (typeof document !== "undefined") {
     const root = document.documentElement;
     const today = now();
@@ -306,5 +283,4 @@ if (typeof document !== "undefined") {
     addEventListener("sky:shower", shower);
     shootingStars();
     if (occasion) shower();
-    if (today.getMonth() === 11) snow();
 }
