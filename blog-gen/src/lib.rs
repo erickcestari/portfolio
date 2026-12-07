@@ -21,8 +21,8 @@ const SITE_URL: &str = "https://erickcestari.dev";
 /// The OpenPGP key served as `static/pubkey.asc`, as `gpg --show-keys` prints
 /// it: the footer shows its key ID and draws its v4 fingerprint as randomart.
 /// Update both if the key is ever replaced.
-const PGP_FINGERPRINT: &str = "3C1BED5D0CF3A270BC690D3AD7D17E26F2FC3F3C";
-const PGP_ALGORITHM: &str = "RSA 3072";
+const PGP_FINGERPRINT: &str = "39F3D7C48189D82E376E8D699EC822F60450C8E9";
+const PGP_ALGORITHM: &str = "ed25519";
 
 /// Pages that are pure layout: no data to interpolate beyond the shared chrome.
 const STATIC_PAGES: [&str; 2] = ["books.html", "honeypot.html"];
@@ -1070,8 +1070,8 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
     #[test]
     fn the_footer_shows_the_key_id_and_its_randomart() {
         let html = render_footer("{{pgp_fingerprint}} 0x{{pgp_keyid}} <pre>{{pgp_art}}</pre>");
-        assert!(html.starts_with("3C1BED5D0CF3A270BC690D3AD7D17E26F2FC3F3C 0xD7D17E26F2FC3F3C "));
-        assert!(html.contains("+---[RSA 3072]----+"));
+        assert!(html.starts_with("39F3D7C48189D82E376E8D699EC822F60450C8E9 0x9EC822F60450C8E9 "));
+        assert!(html.contains("+----[ed25519]----+"));
         assert!(html.contains("+-----[SHA1]------+"));
     }
 
