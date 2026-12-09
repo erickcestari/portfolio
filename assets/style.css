@@ -1,3 +1,22 @@
+/* Cascadia Mono 2407.24, variable over weights 400 to 700, cut with hb-subset
+   to Latin, Greek, punctuation and box drawing to keep pages light. Renamed
+   CaskaydiaMono as its OFL reserves the Cascadia name for unmodified copies. */
+@font-face {
+    font-family: "CaskaydiaMono";
+    src: url("/fonts/CaskaydiaMono.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "CaskaydiaMono";
+    src: url("/fonts/CaskaydiaMono-Italic.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: italic;
+    font-display: swap;
+}
+
 :root {
     /* Which of the two palettes below is live. The theme toggle narrows this
        to a single keyword on <html data-theme>, overriding the system. */
@@ -35,12 +54,11 @@
     --hl-invalid:   light-dark(#a51f1f, #f2594b);
 
     /* ---- Font families ---- */
-    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Charter, "Source Serif Pro", "Noto Serif", Georgia, serif;
-    --mono:  ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --mono: "CaskaydiaMono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --text: var(--mono);   /* prose shares the code face */
 
     /* ---- Type scale ---- */
-    --fs-body:        19px;
-    --fs-body-sm:     17px;        /* mobile */
+    --fs-body:        14px;
     --fs-h1:          2.6rem;
     --fs-h1-sm:       2rem;        /* mobile */
     --fs-post-h1:     2.1rem;
@@ -140,7 +158,7 @@ html {
 body {
     background-color: var(--bg);
     color: var(--fg);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-body);
     line-height: var(--lh-base);
     padding: var(--content-pad);
@@ -148,7 +166,7 @@ body {
     margin: 0 auto;
     min-height: 100vh;
     position: relative;
-    font-feature-settings: "kern", "liga", "onum";
+    font-feature-settings: "kern", "liga";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -453,7 +471,7 @@ header nav {
     display: flex;
     align-items: baseline;
     gap: 1.6rem;
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-nav);
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
@@ -523,7 +541,7 @@ main {
 h1, h2, h3, h4 {
     color: var(--ink);
     line-height: var(--lh-tight);
-    font-family: var(--serif);
+    font-family: var(--text);
     letter-spacing: -0.015em;
     text-wrap: balance;
 }
@@ -563,7 +581,7 @@ h2, h3, h4 {
 
 /* Small-caps section labels (home sections, list pages) */
 .section-label {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-label);
     font-weight: 600;
     font-style: normal;
@@ -661,7 +679,7 @@ article > .post-meta + p::first-letter,
 article > .toc + p::first-letter,
 article > .post-meta + details + p::first-letter,
 article > details + p::first-letter {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: 3.8em;
     line-height: 0.86;
     float: left;
@@ -892,7 +910,7 @@ article figure:has(figcaption) img {
 
 article figcaption {
     color: var(--muted);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
     font-size: var(--fs-meta);
     text-align: center;
@@ -1231,12 +1249,12 @@ button.ledger-tag[aria-pressed="true"] {
     gap: 0.25rem;
 }
 .book-card .book-title {
-    font-family: var(--serif);
+    font-family: var(--text);
     color: var(--ink);
     line-height: var(--lh-snug);
 }
 .book-card .author {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
     font-size: 0.85rem;
     line-height: 1.35;
@@ -1249,7 +1267,7 @@ button.ledger-tag[aria-pressed="true"] {
     overflow: hidden;
 }
 .book-card .fmt {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-tag);
     font-weight: 600;
     text-transform: uppercase;
@@ -1263,7 +1281,7 @@ button.ledger-tag[aria-pressed="true"] {
 /* ---- Post meta (date + reading time) ---- */
 .post-meta {
     color: var(--muted);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
     font-size: var(--fs-meta);
     margin-bottom: 2rem;
@@ -1354,7 +1372,7 @@ button.ledger-tag[aria-pressed="true"] {
 .toc summary {
     cursor: pointer;
     color: var(--muted);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-label);
     font-weight: 600;
     text-transform: uppercase;
@@ -1372,7 +1390,7 @@ button.ledger-tag[aria-pressed="true"] {
 .toc ul {
     list-style: none;
     margin: 0.75rem 0 0 0;
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-toc);
     color: var(--muted);
 }
@@ -1603,7 +1621,7 @@ button.ledger-tag[aria-pressed="true"] {
     display: inline-block;
     line-height: var(--lh-snug);
     padding: 0.45rem 0.9rem;
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: var(--fs-nav);
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
@@ -2368,7 +2386,6 @@ article img.is-zoomable {
 
     body {
         padding: var(--content-pad-sm);
-        font-size: var(--fs-body-sm);
     }
 
     h1 { font-size: var(--fs-h1-sm); }
