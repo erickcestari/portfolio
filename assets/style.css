@@ -241,16 +241,14 @@ html::after {
 /* ---- Sky ----
    ASCII figures over the stars and the paper: the moon by night and a sun by
    day, out in the right margin where they clear the text; two constellations,
-   a lightning bolt low on the left and a bitcoin sign low on the right; and
-   clouds drifting across the day. They ride on the pseudo-elements of
-   header, main and footer; print turns the sky off. Shooting stars come
-   from sky.js (".meteor", below). The places below are the fallback: on every load sky.js
-   decides which figures are out and scatters them across the margins. */
+   a lightning bolt low on the left and a bitcoin sign low on the right. They
+   ride on the pseudo-elements of header and main; print turns the sky off.
+   The places below are the fallback: on every load sky.js decides which
+   figures are out and scatters them across the margins. */
 header::before,
 header::after,
 main::before,
-main::after,
-footer::after {
+main::after {
     position: fixed;
     z-index: -1;
     pointer-events: none;
@@ -374,81 +372,6 @@ footer::after {
     body:has(.toc) main::after {
         display: none;
     }
-}
-
-/* The clouds: one 1600px tile repeated along a strip one tile wider than
-   the screen, slid left by exactly one tile so the loop has no seam. */
-footer::after {
-    content: "";
-    z-index: -2;
-    top: 0;
-    left: 0;
-    width: calc(100vw + 1600px);
-    height: 520px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='520' font-family='monospace' font-size='13' fill='%2335312a'%3E%3Ctext x='60' y='70.0' xml:space='preserve'%3E       .--.%3C/text%3E%3Ctext x='60' y='84.3' xml:space='preserve'%3E    .-%28    %29.-.%3C/text%3E%3Ctext x='60' y='98.6' xml:space='preserve'%3E   %28            %29%3C/text%3E%3Ctext x='60' y='112.9' xml:space='preserve'%3E    %27-.__.-.__.%27%3C/text%3E%3Ctext x='520' y='210.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='520' y='224.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='520' y='238.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3Ctext x='900' y='130.0' xml:space='preserve'%3E       .--.%3C/text%3E%3Ctext x='900' y='144.3' xml:space='preserve'%3E    .-%28    %29.-.%3C/text%3E%3Ctext x='900' y='158.6' xml:space='preserve'%3E   %28            %29%3C/text%3E%3Ctext x='900' y='172.9' xml:space='preserve'%3E    %27-.__.-.__.%27%3C/text%3E%3Ctext x='1280' y='300.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='1280' y='314.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='1280' y='328.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3Ctext x='150' y='420.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='150' y='434.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='150' y='448.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3C/svg%3E") 0 0 / 1600px 520px repeat-x;
-    opacity: calc(var(--scene-grain) * 0.28);
-    animation: drift 240s linear infinite;
-}
-
-@keyframes drift {
-    to { transform: translateX(-1600px); }
-}
-
-/* Shooting stars from sky.js: a head and a trail that fades behind it, once
-   across. The shower's (on "satoshi", and on Bitcoin's birthdays) cross over
-   the page in either theme; the occasional ambient one keeps behind the text
-   and to the night. */
-.meteor {
-    position: fixed;
-    z-index: 5;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 12px;
-    white-space: pre;
-    color: var(--ink);
-    mask-image: linear-gradient(to right, #000 10%, transparent);
-    animation: streak 1.1s linear both;
-}
-
-/* Faces draw "*" above the middle of "-"; sky.js measures by how much in the
-   face in use, and the head drops into line with its trail. */
-.meteor-head {
-    position: relative;
-    top: var(--meteor-drop, 0.2em);
-}
-
-.meteor.is-ambient {
-    z-index: -1;
-    filter: opacity(var(--scene-stars));
-}
-
-/* Rotated so the trail points back along the path, (-2, 1). */
-@keyframes streak {
-    from { opacity: 0; transform: translate(0, 0) rotate(-26.57deg); }
-    10%  { opacity: 1; }
-    to   { opacity: 0; transform: translate(-30vw, 15vw) rotate(-26.57deg); }
-}
-
-/* The cat that peeks up from the bottom edge now and then (cat.js), behind
-   the text like the rest of the sky, so it never covers a line being read. */
-.cat {
-    position: fixed;
-    bottom: 0;
-    z-index: -1;
-    margin: 0;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 11px;
-    line-height: 1.1;
-    white-space: pre;
-    color: var(--muted);
-}
-
-/* Its song starts at its right ear; cat.js floats each note up from there. */
-.cat-note {
-    position: absolute;
-    top: 0;
-    left: 8ch;
 }
 
 ::selection {
@@ -2564,7 +2487,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help, .meteor, .cat {
+    .fortune, .keys-help {
         display: none;
     }
 
