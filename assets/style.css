@@ -1,3 +1,22 @@
+/* Cascadia Mono 2407.24, variable over weights 400 to 700, cut with hb-subset
+   to Latin, Greek, punctuation and box drawing to keep pages light. Renamed
+   CaskaydiaMono as its OFL reserves the Cascadia name for unmodified copies. */
+@font-face {
+    font-family: "CaskaydiaMono";
+    src: url("/fonts/CaskaydiaMono.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "CaskaydiaMono";
+    src: url("/fonts/CaskaydiaMono-Italic.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: italic;
+    font-display: swap;
+}
+
 :root {
     /* Which of the two palettes below is live. The theme toggle narrows this
        to a single keyword on <html data-theme>, overriding the system. */
@@ -35,38 +54,52 @@
     --hl-invalid:   light-dark(#a51f1f, #f2594b);
 
     /* ---- Font families ---- */
-    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Charter, "Source Serif Pro", "Noto Serif", Georgia, serif;
-    --mono:  ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --mono: "CaskaydiaMono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --text: var(--mono);   /* prose shares the code face */
 
-    /* ---- Type scale ---- */
-    --fs-body:        19px;
-    --fs-body-sm:     17px;        /* mobile */
-    --fs-h1:          2.6rem;
-    --fs-h1-sm:       2rem;        /* mobile */
-    --fs-post-h1:     2.1rem;
-    --fs-h2:          1.4rem;
-    --fs-h2-sm:       1.25rem;     /* mobile */
-    --fs-h3:          1.15rem;
-    --fs-label:       0.78rem;     /* small-caps section labels */
-    --fs-nav:         0.8rem;
-    --fs-toc:         0.88rem;
-    --fs-footnote:    0.9rem;
-    --fs-post-title:  1.2rem;
-    --fs-meta:        0.92rem;     /* italic serif meta */
-    --fs-code:        0.8rem;
-    --fs-mono-md:     0.78rem;
-    --fs-mono-sm:     0.72rem;     /* footer keys */
-    --fs-tag:         0.7rem;
+    /* ---- Golden ratio ----
+       One ratio, φ ≈ 1.618, sets the proportions: type steps are powers of
+       √φ from the 14px base, spacing steps powers of φ, and body text leads
+       at φ, so a paragraph gap is exactly one line. 1rem is the base. */
 
-    /* ---- Line heights ---- */
-    --lh-tight: 1.2;
-    --lh-snug:  1.4;
-    --lh-base:  1.65;
+    /* ---- Type scale: base × φ^(n/2) ---- */
+    --fs-xs:    0.786rem;   /* φ^-0.5  11px: labels, tags, chrome */
+    --fs-base:  1rem;       /*         14px: body, code, meta */
+    --fs-md:    1.272rem;   /* φ^0.5   17.8px: h3, pull quotes */
+    --fs-lg:    1.618rem;   /* φ       22.7px: h2 */
+    --fs-xl:    2.058rem;   /* φ^1.5   28.8px: post titles */
+    --fs-2xl:   2.618rem;   /* φ^2     36.7px: page titles */
+    --fs-3xl:   4.236rem;   /* φ^3     59.3px: the honeypot total */
 
-    /* ---- Layout ---- */
-    --content-max:        48rem;
-    --content-pad:        3rem 1.75rem 3.5rem;
-    --content-pad-sm:     1.5rem 1.1rem;   /* mobile */
+    /* ---- Line heights: 1 + φ^-n ---- */
+    --lh-tight: 1.236;   /* 1 + φ^-3: headings */
+    --lh-snug:  1.382;   /* 1 + φ^-2: lists, captions */
+    --lh-base:  1.618;   /* φ: body */
+
+    /* ---- Prose spacing ----
+       In a mono face every letter fills a full cell, so the gap between words
+       barely stands out from the gaps inside them. Letters close by φ^-8 em
+       and a word gap opens to √φ letters: (√φ - 1) × the 0.565em advance. */
+    --prose-tracking:  -0.021em;
+    --prose-word-gap:   0.154em;
+
+    /* ---- Spacing: φ^n rem ---- */
+    --space-0:  0.236rem;   /* φ^-3  3.3px */
+    --space-1:  0.382rem;   /* φ^-2  5.3px */
+    --space-2:  0.618rem;   /* φ^-1  8.7px */
+    --space-3:  1rem;       /*       14px */
+    --space-4:  1.618rem;   /* φ     22.7px: one line of body */
+    --space-5:  2.618rem;   /* φ^2   36.7px */
+    --space-6:  4.236rem;   /* φ^3   59.3px */
+
+    /* ---- Layout ----
+       The column is φ^8 rem wide, which is 80 columns of the mono face:
+       a terminal's width, so most code fits without scrolling. */
+    --measure:  46.98rem;
+    --gutter:   var(--space-4);
+    /* How far code blocks reach into the gutter, so their text lines up with
+       the prose and gets the full 80 columns. */
+    --bleed:    var(--space-3);
 
     /* ---- Radius ---- */
     --radius-sm: 2px;
@@ -82,7 +115,7 @@
     --transition-slow: 0.18s ease;
 
     /* ---- Small-caps label voice ---- */
-    --label-tracking: 0.14em;
+    --label-tracking: 0.146em;   /* φ^-4 */
 
     /* ---- Star field and paper grain, see "Night sky" and "Paper" below ---- */
     --scene-stars:  1;
@@ -128,6 +161,8 @@
 }
 
 html {
+    /* 14px at the browser's default, and still following the reader's own. */
+    font-size: 87.5%;
     -webkit-text-size-adjust: 100%;
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
@@ -140,15 +175,15 @@ html {
 body {
     background-color: var(--bg);
     color: var(--fg);
-    font-family: var(--serif);
-    font-size: var(--fs-body);
+    font-family: var(--text);
+    font-size: var(--fs-base);
     line-height: var(--lh-base);
-    padding: var(--content-pad);
-    max-width: var(--content-max);
+    padding: var(--space-5) var(--gutter);
+    max-width: calc(var(--measure) + 2 * var(--gutter));
     margin: 0 auto;
     min-height: 100vh;
     position: relative;
-    font-feature-settings: "kern", "liga", "onum";
+    font-feature-settings: "kern", "liga";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -206,16 +241,14 @@ html::after {
 /* ---- Sky ----
    ASCII figures over the stars and the paper: the moon by night and a sun by
    day, out in the right margin where they clear the text; two constellations,
-   a lightning bolt low on the left and a bitcoin sign low on the right; and
-   clouds drifting across the day. They ride on the pseudo-elements of
-   header, main and footer; print turns the sky off. Shooting stars come
-   from sky.js (".meteor", below). The places below are the fallback: on every load sky.js
-   decides which figures are out and scatters them across the margins. */
+   a lightning bolt low on the left and a bitcoin sign low on the right. They
+   ride on the pseudo-elements of header and main; print turns the sky off.
+   The places below are the fallback: on every load sky.js decides which
+   figures are out and scatters them across the margins. */
 header::before,
 header::after,
 main::before,
-main::after,
-footer::after {
+main::after {
     position: fixed;
     z-index: -1;
     pointer-events: none;
@@ -329,7 +362,7 @@ footer::after {
 /* Where a post's contents float in the right margin, the moon and sun step
    over to the left one, and the bitcoin sign, which a long contents list
    would run into, sits this page out. */
-@media (min-width: 86rem) {
+@media (min-width: 80em) {
     body:has(.toc) header::before,
     body:has(.toc) header::after {
         right: auto;
@@ -339,81 +372,6 @@ footer::after {
     body:has(.toc) main::after {
         display: none;
     }
-}
-
-/* The clouds: one 1600px tile repeated along a strip one tile wider than
-   the screen, slid left by exactly one tile so the loop has no seam. */
-footer::after {
-    content: "";
-    z-index: -2;
-    top: 0;
-    left: 0;
-    width: calc(100vw + 1600px);
-    height: 520px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='520' font-family='monospace' font-size='13' fill='%2335312a'%3E%3Ctext x='60' y='70.0' xml:space='preserve'%3E       .--.%3C/text%3E%3Ctext x='60' y='84.3' xml:space='preserve'%3E    .-%28    %29.-.%3C/text%3E%3Ctext x='60' y='98.6' xml:space='preserve'%3E   %28            %29%3C/text%3E%3Ctext x='60' y='112.9' xml:space='preserve'%3E    %27-.__.-.__.%27%3C/text%3E%3Ctext x='520' y='210.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='520' y='224.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='520' y='238.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3Ctext x='900' y='130.0' xml:space='preserve'%3E       .--.%3C/text%3E%3Ctext x='900' y='144.3' xml:space='preserve'%3E    .-%28    %29.-.%3C/text%3E%3Ctext x='900' y='158.6' xml:space='preserve'%3E   %28            %29%3C/text%3E%3Ctext x='900' y='172.9' xml:space='preserve'%3E    %27-.__.-.__.%27%3C/text%3E%3Ctext x='1280' y='300.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='1280' y='314.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='1280' y='328.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3Ctext x='150' y='420.0' xml:space='preserve'%3E     .-.%3C/text%3E%3Ctext x='150' y='434.3' xml:space='preserve'%3E  .-%28   %29-.%3C/text%3E%3Ctext x='150' y='448.6' xml:space='preserve'%3E %28___.__%29__%29%3C/text%3E%3C/svg%3E") 0 0 / 1600px 520px repeat-x;
-    opacity: calc(var(--scene-grain) * 0.28);
-    animation: drift 240s linear infinite;
-}
-
-@keyframes drift {
-    to { transform: translateX(-1600px); }
-}
-
-/* Shooting stars from sky.js: a head and a trail that fades behind it, once
-   across. The shower's (on "satoshi", and on Bitcoin's birthdays) cross over
-   the page in either theme; the occasional ambient one keeps behind the text
-   and to the night. */
-.meteor {
-    position: fixed;
-    z-index: 5;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 12px;
-    white-space: pre;
-    color: var(--ink);
-    mask-image: linear-gradient(to right, #000 10%, transparent);
-    animation: streak 1.1s linear both;
-}
-
-/* Faces draw "*" above the middle of "-"; sky.js measures by how much in the
-   face in use, and the head drops into line with its trail. */
-.meteor-head {
-    position: relative;
-    top: var(--meteor-drop, 0.2em);
-}
-
-.meteor.is-ambient {
-    z-index: -1;
-    filter: opacity(var(--scene-stars));
-}
-
-/* Rotated so the trail points back along the path, (-2, 1). */
-@keyframes streak {
-    from { opacity: 0; transform: translate(0, 0) rotate(-26.57deg); }
-    10%  { opacity: 1; }
-    to   { opacity: 0; transform: translate(-30vw, 15vw) rotate(-26.57deg); }
-}
-
-/* The cat that peeks up from the bottom edge now and then (cat.js), behind
-   the text like the rest of the sky, so it never covers a line being read. */
-.cat {
-    position: fixed;
-    bottom: 0;
-    z-index: -1;
-    margin: 0;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 11px;
-    line-height: 1.1;
-    white-space: pre;
-    color: var(--muted);
-}
-
-/* Its song starts at its right ear; cat.js floats each note up from there. */
-.cat-note {
-    position: absolute;
-    top: 0;
-    left: 8ch;
 }
 
 ::selection {
@@ -446,15 +404,15 @@ footer::after {
 /* ---- Chrome: header & nav (small-caps editorial labels) ----
    Scoped to the header: the table of contents is a <nav> too. */
 header {
-    margin-bottom: 4rem;
+    margin-bottom: var(--space-6);
 }
 
 header nav {
     display: flex;
     align-items: baseline;
-    gap: 1.6rem;
-    font-family: var(--serif);
-    font-size: var(--fs-nav);
+    gap: var(--space-4);
+    font-family: var(--text);
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
 }
@@ -516,44 +474,45 @@ header nav a:first-child {
 .theme-toggle .moon { display: var(--moon); }
 
 main {
-    margin-bottom: 4.5rem;
+    margin-bottom: var(--space-6);
 }
 
 /* ---- Headings: hierarchy by weight and voice, not size jumps ---- */
 h1, h2, h3, h4 {
     color: var(--ink);
     line-height: var(--lh-tight);
-    font-family: var(--serif);
+    font-family: var(--text);
     letter-spacing: -0.015em;
+    word-spacing: var(--prose-word-gap);
     text-wrap: balance;
 }
 
 h1 {
     font-weight: 500;
-    font-size: var(--fs-h1);
-    margin-bottom: 1rem;
+    font-size: var(--fs-2xl);
+    margin-bottom: var(--space-3);
     letter-spacing: -0.025em;
 }
 
 article h1 {
-    font-size: var(--fs-post-h1);
-    margin-bottom: 0.5rem;
+    font-size: var(--fs-xl);
+    margin-bottom: var(--space-2);
 }
 
 h2 {
     font-weight: 600;
-    font-size: var(--fs-h2);
-    margin-top: 2.75rem;
-    margin-bottom: 0.8rem;
+    font-size: var(--fs-lg);
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-3);
     letter-spacing: -0.012em;
 }
 
 h3 {
     font-weight: 500;
     font-style: italic;
-    font-size: var(--fs-h3);
-    margin-top: 2rem;
-    margin-bottom: 0.5rem;
+    font-size: var(--fs-md);
+    margin-top: var(--space-4);
+    margin-bottom: var(--space-1);
     letter-spacing: 0;
 }
 
@@ -563,15 +522,15 @@ h2, h3, h4 {
 
 /* Small-caps section labels (home sections, list pages) */
 .section-label {
-    font-family: var(--serif);
-    font-size: var(--fs-label);
+    font-family: var(--text);
+    font-size: var(--fs-xs);
     font-weight: 600;
     font-style: normal;
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
     color: var(--muted);
-    margin-top: 4rem;
-    margin-bottom: 1.4rem;
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-4);
 }
 
 article > .section-label:first-child {
@@ -580,20 +539,22 @@ article > .section-label:first-child {
 
 /* ---- Home hero: portrait left, bio right ---- */
 .hero {
-    display: flex;
-    align-items: flex-start;
-    gap: 2.5rem;
-    margin-bottom: 3rem;
+    display: grid;
+    grid-template-columns: 1fr 2.618fr;   /* 1 : φ^2 */
+    align-items: start;
+    gap: var(--space-5);
+    margin-bottom: var(--space-5);
 }
 
 .hero-text p:last-child {
     margin-bottom: 0;
 }
 
+/* Never above the 200px it was drawn at. */
 .portrait {
-    width: 200px;
-    height: 200px;
-    flex-shrink: 0;
+    width: 100%;
+    max-width: 200px;
+    height: auto;
 }
 
 /* Permalink-style "#" indicator next to article headings */
@@ -620,8 +581,14 @@ article h4[id]:hover::before {
     opacity: 1;
 }
 
+/* Running text on every page; code, tables and ASCII art keep the grid. */
+main :is(p, li, dd, blockquote, figcaption) {
+    letter-spacing: var(--prose-tracking);
+    word-spacing: var(--prose-word-gap);
+}
+
 article p {
-    margin-bottom: 1.2rem;
+    margin-bottom: var(--space-4);
     hyphens: auto;
     overflow-wrap: break-word;
     text-wrap: pretty;
@@ -633,7 +600,7 @@ article p {
 article hr {
     border: none;
     height: auto;
-    margin: 2.5rem 0;
+    margin: var(--space-5) 0;
     text-align: center;
     color: var(--muted);
     font-family: var(--mono);
@@ -646,7 +613,7 @@ article hr {
 article hr::before {
     display: block;
     /* 78 columns at about 0.6em each. */
-    font-size: min(var(--fs-mono-sm), 100cqi / 47);
+    font-size: min(var(--fs-xs), 100cqi / 47);
     line-height: 1.6;
 }
 
@@ -661,7 +628,7 @@ article > .post-meta + p::first-letter,
 article > .toc + p::first-letter,
 article > .post-meta + details + p::first-letter,
 article > details + p::first-letter {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-size: 3.8em;
     line-height: 0.86;
     float: left;
@@ -724,30 +691,38 @@ article a[href^="http"]:not([href*="erickcestari.dev"])::after {
 
 /* ---- Lists ---- */
 article ul, article ol {
-    margin-left: 1.5rem;
-    margin-bottom: 1.2rem;
+    margin-left: var(--space-4);
+    margin-bottom: var(--space-4);
 }
 
 article li {
-    margin-bottom: 0.3rem;
+    margin-bottom: var(--space-0);
 }
 
 /* ---- Code & preformatted (mono is reserved for the machine voice) ---- */
 article pre {
     background: var(--bg-2);
     border-radius: var(--radius-md);
-    padding: 1rem 1.2rem;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--space-3) var(--bleed);
     overflow-x: auto;
-    margin-bottom: 1.35rem;
-    font-size: var(--fs-code);
+    /* Go indents with tabs; at the default 8 an indented 77-column line
+       overflows the 80-column block. */
+    tab-size: 4;
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-base);
     line-height: var(--lh-base);
     font-family: var(--mono);
     color: var(--ink-2);
 }
 
+/* On the plain grid, and never hyphenated: a broken "re-ject" reads as a
+   different identifier. */
 article code {
     font-family: var(--mono);
-    font-size: 0.82em;
+    letter-spacing: normal;
+    word-spacing: normal;
+    hyphens: manual;
     background: var(--code-bg);
     color: var(--ink-2);
     padding: 0.1em 0.4em;
@@ -837,10 +812,10 @@ article pre .hl-markup.hl-deleted {
 /* ---- Tables ---- */
 article table {
     border-collapse: collapse;
-    margin-bottom: 1.35rem;
-    margin-top: 0.4rem;
+    margin-bottom: var(--space-4);
+    margin-top: var(--space-1);
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     width: 100%;
     display: block;
     overflow-x: auto;
@@ -848,7 +823,7 @@ article table {
 
 article th, article td {
     text-align: left;
-    padding: 0.7rem 0.8rem;
+    padding: var(--space-2) var(--space-3);
     border-bottom: var(--border) solid var(--rule-soft);
     border-left: none;
     border-right: none;
@@ -878,11 +853,11 @@ article img {
     object-fit: cover;
     border: var(--border) solid var(--rule);
     border-radius: var(--radius-sm);
-    margin-bottom: 1.75rem;
+    margin-bottom: var(--space-4);
 }
 
 article figure:has(figcaption) {
-    margin-bottom: 1.35rem;
+    margin-bottom: var(--space-4);
 }
 
 article figure:has(figcaption) img {
@@ -892,12 +867,12 @@ article figure:has(figcaption) img {
 
 article figcaption {
     color: var(--muted);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
-    font-size: var(--fs-meta);
+    font-size: var(--fs-base);
     text-align: center;
-    margin-top: 0.55rem;
-    line-height: 1.5;
+    margin-top: var(--space-2);
+    line-height: var(--lh-snug);
 }
 
 article > figure:first-of-type {
@@ -911,21 +886,21 @@ article > figure:first-of-type img {
 /* ---- Blockquotes ---- */
 article blockquote {
     border-left: 2px solid var(--accent);
-    padding: 0.25rem 0 0.25rem 1.1rem;
+    padding: var(--space-0) 0 var(--space-0) var(--space-3);
     color: var(--ink-2);
     font-style: italic;
-    margin-bottom: 1.2rem;
+    margin-bottom: var(--space-4);
 }
 
 article blockquote.pull {
     border: none;
     text-align: center;
     font-style: italic;
-    font-size: 1.25rem;
-    line-height: 1.5;
+    font-size: var(--fs-md);
+    line-height: var(--lh-snug);
     color: var(--ink);
-    padding: 1rem 0.5rem;
-    margin: 1.75rem auto;
+    padding: var(--space-3) var(--space-2);
+    margin: var(--space-5) auto;
     max-width: 90%;
     quotes: "\201C" "\201D";
 }
@@ -952,16 +927,16 @@ article blockquote.pull::after {
 
 /* ---- Footnotes ---- */
 .footnote-definition {
-    font-size: var(--fs-footnote);
-    line-height: 1.55;
+    font-size: var(--fs-base);
+    line-height: var(--lh-base);
     color: var(--muted);
     margin-bottom: 0.4rem;
     padding-left: 0.4rem;
 }
 
 .footnote-definition:first-of-type {
-    margin-top: 2rem;
-    padding-top: 1rem;
+    margin-top: var(--space-5);
+    padding-top: var(--space-3);
     border-top: var(--border) solid var(--rule);
 }
 
@@ -998,10 +973,10 @@ sup.footnote-reference a {
     grid-template-areas:
         "no title date"
         "no tags  block";
-    column-gap: 1rem;
-    row-gap: 0.3rem;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
     align-items: baseline;
-    padding: 1rem 0;
+    padding: var(--space-3) 0;
     border-top: var(--border) solid var(--rule);
     position: relative;
 }
@@ -1016,7 +991,7 @@ sup.footnote-reference a {
 .ledger-date,
 .ledger-block {
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
     color: var(--muted);
 }
@@ -1028,10 +1003,10 @@ sup.footnote-reference a {
 
 .ledger-title {
     grid-area: title;
-    font-size: var(--fs-post-title);
-    font-weight: 500;
+    font-size: var(--fs-base);
+    font-weight: 600;
     color: var(--ink);
-    line-height: 1.3;
+    line-height: var(--lh-tight);
     letter-spacing: -0.012em;
 }
 
@@ -1068,6 +1043,8 @@ button.ledger-tag {
     border: none;
     background: none;
     font: inherit;
+    letter-spacing: inherit;   /* buttons reset spacing; match the row */
+    word-spacing: inherit;
     color: inherit;
     cursor: pointer;
 }
@@ -1082,7 +1059,7 @@ button.ledger-tag[aria-pressed="true"] {
 .ledger-filter {
     margin: 0 0 0.6rem;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     color: var(--muted);
 }
 
@@ -1157,8 +1134,8 @@ button.ledger-tag[aria-pressed="true"] {
     margin-left: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 2.8rem 2.6rem;
-    padding: 1.4rem 0 1.6rem;
+    gap: var(--space-5);
+    padding: var(--space-4) 0;
     perspective: 1600px;
 }
 .book-card {
@@ -1231,15 +1208,15 @@ button.ledger-tag[aria-pressed="true"] {
     gap: 0.25rem;
 }
 .book-card .book-title {
-    font-family: var(--serif);
+    font-family: var(--text);
     color: var(--ink);
     line-height: var(--lh-snug);
 }
 .book-card .author {
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
-    font-size: 0.85rem;
-    line-height: 1.35;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-snug);
     color: var(--muted);
     /* Keep long author lists from ballooning the card */
     display: -webkit-box;
@@ -1249,8 +1226,8 @@ button.ledger-tag[aria-pressed="true"] {
     overflow: hidden;
 }
 .book-card .fmt {
-    font-family: var(--serif);
-    font-size: var(--fs-tag);
+    font-family: var(--text);
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
@@ -1263,10 +1240,10 @@ button.ledger-tag[aria-pressed="true"] {
 /* ---- Post meta (date + reading time) ---- */
 .post-meta {
     color: var(--muted);
-    font-family: var(--serif);
+    font-family: var(--text);
     font-style: italic;
-    font-size: var(--fs-meta);
-    margin-bottom: 2rem;
+    font-size: var(--fs-base);
+    margin-bottom: var(--space-5);
 }
 
 /* A CSS escape swallows the space after it, hence the doubled one. */
@@ -1286,8 +1263,8 @@ button.ledger-tag[aria-pressed="true"] {
    the days since the previous one, so the track's spacing tells the time. */
 .timeline {
     list-style: none;
-    margin: 1.25rem 0 1.75rem 0.3rem;
-    padding-left: 1.4rem;
+    margin: var(--space-3) 0 var(--space-4) var(--space-0);
+    padding-left: var(--space-4);
     border-left: var(--border) solid var(--rule);
 }
 
@@ -1307,7 +1284,7 @@ button.ledger-tag[aria-pressed="true"] {
 .timeline li::after {
     content: "";
     position: absolute;
-    left: calc(-1.4rem - 5px);
+    left: calc(-1 * var(--space-4) - 5px);
     top: calc(var(--pad) + var(--lh-base) * 0.5em - 4.5px);
     width: 9px;
     height: 9px;
@@ -1322,7 +1299,7 @@ button.ledger-tag[aria-pressed="true"] {
 
 .timeline time {
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     font-variant-numeric: tabular-nums;
     color: var(--ink);
 }
@@ -1337,7 +1314,7 @@ button.ledger-tag[aria-pressed="true"] {
     top: calc(var(--pad) / 2 - var(--lh-base) * 0.5em);
     left: 0;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     font-style: italic;
     color: var(--muted);
 }
@@ -1346,16 +1323,16 @@ button.ledger-tag[aria-pressed="true"] {
 .toc {
     background: var(--bg-2);
     border-radius: var(--radius-md);
-    padding: 0.85rem 1.1rem;
-    margin-bottom: 2rem;
-    font-size: var(--fs-toc);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-5);
+    font-size: var(--fs-base);
 }
 
 .toc summary {
     cursor: pointer;
     color: var(--muted);
-    font-family: var(--serif);
-    font-size: var(--fs-label);
+    font-family: var(--text);
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
@@ -1371,9 +1348,9 @@ button.ledger-tag[aria-pressed="true"] {
 
 .toc ul {
     list-style: none;
-    margin: 0.75rem 0 0 0;
-    font-family: var(--serif);
-    font-size: var(--fs-toc);
+    margin: var(--space-2) 0 0 0;
+    font-family: var(--text);
+    font-size: var(--fs-base);
     color: var(--muted);
 }
 
@@ -1409,19 +1386,19 @@ button.ledger-tag[aria-pressed="true"] {
     font-style: normal;
 }
 
-/* Wide-viewport: float the TOC into the right margin as marginalia. It starts
-   26rem right of centre and is 15rem wide, so below ~86rem it would run off
-   the edge. */
-@media (min-width: 86rem) {
+/* Wide viewport: the TOC floats in the right margin as marginalia, φ^2 rem
+   past the column and the column's φ^-2 in width; below 80em (1280px at
+   the default size) it would run off the edge. */
+@media (min-width: 80em) {
     /* The left padding holds the current entry's ">" inside the scrolling
        box, which would clip it; the box shifts left by as much, so the text
        stays put. */
     .toc {
         position: fixed;
-        top: 3rem;
-        left: calc(50% + 26rem - 1.2em);
-        width: calc(15rem + 1.2em);
-        max-height: calc(100vh - 6rem);
+        top: var(--space-5);
+        left: calc(50% + var(--measure) / 2 + var(--space-5) - 1.2em);
+        width: calc(var(--measure) / 2.618 + 1.2em);
+        max-height: calc(100vh - 2 * var(--space-5));
         overflow-y: auto;
         margin-bottom: 0;
         background: transparent;
@@ -1444,8 +1421,8 @@ button.ledger-tag[aria-pressed="true"] {
 .cli {
     margin: 0 0 1.5rem;
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
-    line-height: 1.6;
+    font-size: var(--fs-base);
+    line-height: var(--lh-base);
     color: var(--ink-2);
     /* The 64-hex hash breaks anywhere rather than run off narrow screens. */
     white-space: pre-wrap;
@@ -1469,12 +1446,12 @@ button.ledger-tag[aria-pressed="true"] {
 .copy {
     position: absolute;
     top: 0.35rem;
-    right: 0.45rem;
+    right: calc(0.45rem - var(--bleed));
     padding: 0.1rem 0.35rem;
     border: none;
     background: var(--bg-2);
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     color: var(--muted);
     cursor: pointer;
     opacity: 0.6;
@@ -1588,7 +1565,7 @@ button.ledger-tag[aria-pressed="true"] {
 
 .chip8-key kbd {
     font-family: var(--mono);
-    font-size: var(--fs-tag);
+    font-size: var(--fs-xs);
     color: var(--muted);
 }
 
@@ -1603,8 +1580,8 @@ button.ledger-tag[aria-pressed="true"] {
     display: inline-block;
     line-height: var(--lh-snug);
     padding: 0.45rem 0.9rem;
-    font-family: var(--serif);
-    font-size: var(--fs-nav);
+    font-family: var(--text);
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
 }
@@ -1625,7 +1602,7 @@ button.ledger-tag[aria-pressed="true"] {
 
 .chip8-error {
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     color: var(--hl-invalid);
 }
 
@@ -1633,7 +1610,7 @@ button.ledger-tag[aria-pressed="true"] {
 .hp-status {
     color: var(--muted);
     font-style: italic;
-    font-size: var(--fs-meta);
+    font-size: var(--fs-base);
 }
 
 .hp-status:empty {
@@ -1652,7 +1629,7 @@ button.ledger-tag[aria-pressed="true"] {
 
 article .hp-privacy-title {
     margin: 0 0 0.8rem;
-    font-size: var(--fs-label);
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
     color: var(--ink);
@@ -1672,13 +1649,13 @@ article .hp-privacy-title {
 .hp-privacy dt {
     padding-top: 0.15em;
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     color: var(--ink);
 }
 
 .hp-privacy dd {
     margin: 0;
-    font-size: var(--fs-meta);
+    font-size: var(--fs-base);
     line-height: var(--lh-snug);
     color: var(--ink-2);
 }
@@ -1690,7 +1667,7 @@ article .hp-privacy-title {
     gap: 1.5ch;
     margin: 2.75rem 0 0;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
 }
 
 .hp-range button {
@@ -1732,7 +1709,7 @@ article .hp-privacy-title {
 }
 
 .hp-total-value {
-    font-size: 3.4rem;
+    font-size: var(--fs-3xl);
     font-weight: 500;
     line-height: 1;
     color: var(--ink);
@@ -1742,7 +1719,7 @@ article .hp-privacy-title {
 .hp-total-label {
     color: var(--muted);
     font-style: italic;
-    font-size: var(--fs-meta);
+    font-size: var(--fs-base);
 }
 
 /* Per-day stacked columns. Series colors are the validated categorical slots
@@ -1752,7 +1729,7 @@ article .hp-privacy-title {
     position: relative;
     margin: 0 0 1rem;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
 }
 
 .hp-s1    { background: light-dark(#2a78d6, #3987e5); }
@@ -1938,13 +1915,13 @@ article .hp-table {
    randomart ---- */
 footer {
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     letter-spacing: 0.02em;
     color: var(--muted);
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 1.5rem;
+    gap: var(--space-4);
     line-height: var(--lh-base);
 }
 
@@ -1959,7 +1936,7 @@ footer {
 .key-art,
 article pre.stamp {
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     line-height: 1.15;
     letter-spacing: 0;
     color: var(--muted);
@@ -1971,7 +1948,7 @@ article pre.stamp {
 
 article pre.stamp {
     width: fit-content;
-    margin: 3rem 0 0 auto;
+    margin: var(--space-5) 0 0 auto;
 }
 
 .identity > div {
@@ -2002,7 +1979,7 @@ article pre.stamp {
     padding: 0.1rem 0.45rem;
     border: none;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     white-space: pre;
     color: var(--muted);
     background: var(--bg);
@@ -2039,7 +2016,7 @@ article pre.stamp {
     z-index: 10;
     padding: 0.15rem 0.45rem;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     color: var(--muted);
     background: var(--bg);
     text-decoration: none;
@@ -2092,10 +2069,10 @@ article pre.stamp {
 /* Under the contact lines. Contained, so a long quote wraps to the column's
    width instead of widening it into the key art. */
 .fortune {
-    margin-top: 1rem;
+    margin-top: var(--space-3);
     contain: inline-size;
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     line-height: var(--lh-base);
     color: var(--muted);
 }
@@ -2138,7 +2115,7 @@ article pre.stamp {
 
 .keys-help pre {
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     line-height: 1.3;
 }
 
@@ -2146,14 +2123,14 @@ article pre.stamp {
 .advisory {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 0.3rem 1.5rem;
-    margin: -0.75rem 0 2rem;
-    padding: 0.8rem 1.1rem;
+    gap: var(--space-1) var(--space-4);
+    margin: calc(-1 * var(--space-3)) 0 var(--space-5);
+    padding: var(--space-3) var(--space-4);
     border: var(--border) solid var(--rule);
     border-radius: var(--radius-md);
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
-    line-height: 1.5;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-snug);
 }
 
 .advisory div {
@@ -2181,9 +2158,9 @@ article pre.stamp {
 .post-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    margin-top: 3rem;
-    padding-top: 1.25rem;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
     border-top: var(--border) solid var(--rule);
 }
 
@@ -2193,7 +2170,7 @@ article pre.stamp {
     gap: 0.25rem;
     color: var(--ink);
     text-decoration: none;
-    line-height: 1.3;
+    line-height: var(--lh-tight);
 }
 
 .post-nav a:hover {
@@ -2207,15 +2184,15 @@ article pre.stamp {
 
 .post-nav-label {
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     color: var(--muted);
 }
 
 /* ---- The blog page's line about the feed ---- */
 .feed-link {
-    margin: -0.25rem 0 1.75rem;
+    margin: calc(-1 * var(--space-1)) 0 var(--space-4);
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
     color: var(--muted);
 }
 
@@ -2254,7 +2231,7 @@ article pre.stamp {
     border: var(--border) solid var(--rule);
     background: var(--bg-2);
     font-family: var(--mono);
-    font-size: var(--fs-mono-sm);
+    font-size: var(--fs-xs);
 }
 
 .resume button {
@@ -2283,7 +2260,7 @@ article pre.stamp {
     border: var(--border) solid var(--rule);
     background: var(--bg);
     color: var(--ink-2);
-    font-size: var(--fs-toc);
+    font-size: var(--fs-base);
     overflow-y: auto;
 }
 
@@ -2342,7 +2319,7 @@ article img.is-zoomable {
 .did-you-mean {
     margin: -0.75rem 0 1.5rem;
     font-family: var(--mono);
-    font-size: var(--fs-mono-md);
+    font-size: var(--fs-base);
     color: var(--muted);
 }
 
@@ -2351,11 +2328,11 @@ article img.is-zoomable {
 }
 
 @media (max-width: 600px) {
-    /* Small text a little larger on phones, where 11px strains. */
+    /* Small text a little larger on phones, where 11px strains; the side
+       gutters drop a step. */
     :root {
-        --fs-mono-sm: 0.8rem;
-        --fs-mono-md: 0.85rem;
-        --fs-tag:     0.76rem;
+        --fs-xs:   0.857rem;   /* 12px */
+        --gutter:  var(--space-3);
     }
 
     .post-nav {
@@ -2367,19 +2344,17 @@ article img.is-zoomable {
     }
 
     body {
-        padding: var(--content-pad-sm);
-        font-size: var(--fs-body-sm);
+        padding-block: var(--space-4);
     }
 
-    h1 { font-size: var(--fs-h1-sm); }
-    h2 { font-size: var(--fs-h2-sm); }
+    h1 { font-size: var(--fs-xl); }
 
     header {
-        margin-bottom: 2.5rem;
+        margin-bottom: var(--space-5);
     }
 
     main {
-        margin-bottom: 3rem;
+        margin-bottom: var(--space-5);
     }
 
     /* Name and theme toggle share the first line; the links get the second
@@ -2401,14 +2376,12 @@ article img.is-zoomable {
     }
 
     .hero {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1.25rem;
-        margin-bottom: 2rem;
+        grid-template-columns: 1fr;
+        gap: var(--space-4);
     }
 
     .section-label {
-        margin-top: 2.75rem;
+        margin-top: var(--space-5);
     }
 
     .ledger-row {
@@ -2430,7 +2403,7 @@ article img.is-zoomable {
     }
 
     .hp-total-value {
-        font-size: 2.6rem;
+        font-size: var(--fs-2xl);
     }
 
     .hp-privacy dl div {
@@ -2451,17 +2424,17 @@ article img.is-zoomable {
     }
 
     .post-cover {
-        margin-bottom: 1.25rem;
+        margin-bottom: var(--space-3);
+    }
+
+    article pre {
+        border-radius: 0;
     }
 
     footer {
         flex-direction: column;
         align-items: flex-start;
-        gap: 1rem;
-    }
-
-    .identity code {
-        font-size: var(--fs-tag);
+        gap: var(--space-3);
     }
 
     article > .post-meta + p::first-letter,
@@ -2514,7 +2487,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help, .meteor, .cat {
+    .fortune, .keys-help {
         display: none;
     }
 

@@ -4,9 +4,7 @@
 // margins, clear of the text, of each other and of anything fixed there.
 // Without it, the stylesheet's fixed sky stays.
 //
-// Now and then a shooting star crosses the night. On Bitcoin's birthdays the
-// bitcoin constellation is always out and a meteor shower greets the visitor.
-// keys.js sets off the same shower on request.
+// On Bitcoin's birthdays the bitcoin constellation is always out.
 //
 // The moon is phase only, from the clock: no location, no requests. It is
 // lit on the right while waxing, as seen from the northern hemisphere.
@@ -186,65 +184,6 @@ function starLayer(random, count, star, figures) {
     return `url("data:image/svg+xml,${encodeURIComponent(svg + "</svg>")}")`;
 }
 
-// ---- Shooting stars and meteor shower ----
-
-const TRAIL = "-------------";
-const SHOWER_METEORS = 16;
-
-/** How far "*" sits above the middle of a "-" in `el`'s face, in px. Every
- *  face raises the asterisk by its own amount, so it is measured, not guessed. */
-function asteriskRise(el) {
-    const { fontSize, fontFamily } = getComputedStyle(el);
-    // Measured at 100px and scaled down: glyph boxes come back in whole pixels,
-    // too coarse at the meteor's own size.
-    const pen = document.createElement("canvas").getContext("2d");
-    pen.font = `100px ${fontFamily}`;
-    const middle = (glyph) => {
-        const box = pen.measureText(glyph);
-        return (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
-    };
-    return ((middle("*") - middle("-")) * parseFloat(fontSize)) / 100;
-}
-
-let headDrop = null;
-
-/** A streak from (left vw, top vh) down and to the left: a "*" head dropped
- *  into line with its "-" trail, gone once it has crossed. The stylesheet
- *  draws it (".meteor"); an ambient one keeps to the night, behind the text. */
-function launch(left, top, delay, ambient) {
-    const meteor = document.createElement("span");
-    meteor.className = ambient ? "meteor is-ambient" : "meteor";
-    meteor.setAttribute("aria-hidden", "true");
-    const head = document.createElement("span");
-    head.className = "meteor-head";
-    head.textContent = "*";
-    meteor.append(head, TRAIL);
-    meteor.style.left = `${left.toFixed(1)}vw`;
-    meteor.style.top = `${top.toFixed(1)}vh`;
-    meteor.style.animationDelay = `${delay.toFixed(2)}s`;
-    meteor.addEventListener("animationend", () => meteor.remove());
-    document.body.append(meteor);
-    if (headDrop === null) {
-        headDrop = asteriskRise(meteor);
-        document.documentElement.style.setProperty("--meteor-drop", `${headDrop.toFixed(1)}px`);
-    }
-}
-
-/** A burst of shooting stars across the upper sky, in either theme. */
-function shower() {
-    for (let n = 0; n < SHOWER_METEORS; n++) {
-        launch(30 + Math.random() * 70, Math.random() * 45, Math.random() * 2.4, false);
-    }
-}
-
-/** One shooting star every 8 to 18 seconds, in the upper right of the night. */
-function shootingStars() {
-    setTimeout(() => {
-        launch(55 + Math.random() * 35, 5 + Math.random() * 25, 0, true);
-        shootingStars();
-    }, 8000 + Math.random() * 10000);
-}
-
 if (typeof document !== "undefined") {
     const root = document.documentElement;
     const today = now();
@@ -279,8 +218,4 @@ if (typeof document !== "undefined") {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(scatter);
     });
-
-    addEventListener("sky:shower", shower);
-    shootingStars();
-    if (occasion) shower();
 }
