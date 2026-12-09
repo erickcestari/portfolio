@@ -76,6 +76,13 @@
     --lh-snug:  1.382;   /* 1 + φ^-2: lists, captions */
     --lh-base:  1.618;   /* φ: body */
 
+    /* ---- Prose spacing ----
+       In a mono face every letter fills a full cell, so the gap between words
+       barely stands out from the gaps inside them. Letters close by φ^-8 em
+       and a word gap opens to √φ letters: (√φ - 1) × the 0.565em advance. */
+    --prose-tracking:  -0.021em;
+    --prose-word-gap:   0.154em;
+
     /* ---- Spacing: φ^n rem ---- */
     --space-0:  0.236rem;   /* φ^-3  3.3px */
     --space-1:  0.382rem;   /* φ^-2  5.3px */
@@ -108,7 +115,7 @@
     --transition-slow: 0.18s ease;
 
     /* ---- Small-caps label voice ---- */
-    --label-tracking: 0.14em;
+    --label-tracking: 0.146em;   /* φ^-4 */
 
     /* ---- Star field and paper grain, see "Night sky" and "Paper" below ---- */
     --scene-stars:  1;
@@ -553,6 +560,7 @@ h1, h2, h3, h4 {
     line-height: var(--lh-tight);
     font-family: var(--text);
     letter-spacing: -0.015em;
+    word-spacing: var(--prose-word-gap);
     text-wrap: balance;
 }
 
@@ -648,6 +656,12 @@ article h2[id]:hover::before,
 article h3[id]:hover::before,
 article h4[id]:hover::before {
     opacity: 1;
+}
+
+/* Running text on every page; code, tables and ASCII art keep the grid. */
+main :is(p, li, dd, blockquote, figcaption) {
+    letter-spacing: var(--prose-tracking);
+    word-spacing: var(--prose-word-gap);
 }
 
 article p {
@@ -779,9 +793,12 @@ article pre {
     color: var(--ink-2);
 }
 
-/* Never hyphenated: a broken "re-ject" reads as a different identifier. */
+/* On the plain grid, and never hyphenated: a broken "re-ject" reads as a
+   different identifier. */
 article code {
     font-family: var(--mono);
+    letter-spacing: normal;
+    word-spacing: normal;
     hyphens: manual;
     background: var(--code-bg);
     color: var(--ink-2);
@@ -1103,6 +1120,8 @@ button.ledger-tag {
     border: none;
     background: none;
     font: inherit;
+    letter-spacing: inherit;   /* buttons reset spacing; match the row */
+    word-spacing: inherit;
     color: inherit;
     cursor: pointer;
 }
