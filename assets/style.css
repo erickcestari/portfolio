@@ -1,10 +1,11 @@
-/* Cascadia Mono 2407.24, variable over weights 400 to 700, cut with hb-subset
-   to Latin, Greek, punctuation and box drawing to keep pages light. Renamed
-   CaskaydiaMono as its OFL reserves the Cascadia name for unmodified copies. */
+/* Cascadia Mono 2407.24, variable over weights 350 to 700, cut with hb-subset
+   to Latin, Greek, punctuation and box drawing to keep pages light; the italic
+   keeps its cursive set, ss01. Renamed CaskaydiaMono as its OFL reserves the
+   Cascadia name for unmodified copies. */
 @font-face {
     font-family: "CaskaydiaMono";
     src: url("/fonts/CaskaydiaMono.woff2") format("woff2");
-    font-weight: 400 700;
+    font-weight: 350 700;
     font-style: normal;
     font-display: swap;
 }
@@ -12,7 +13,7 @@
 @font-face {
     font-family: "CaskaydiaMono";
     src: url("/fonts/CaskaydiaMono-Italic.woff2") format("woff2");
-    font-weight: 400 700;
+    font-weight: 350 700;
     font-style: italic;
     font-display: swap;
 }
@@ -22,22 +23,29 @@
        to a single keyword on <html data-theme>, overriding the system. */
     color-scheme: light dark;
 
-    /* ---- Color palette: warm cream paper by day, dark paper by night ---- */
+    /* ---- Color palette: warm cream paper by day, dark paper by night ----
+       Each neutral keeps its warm hue and sits at a φ step of lightness from
+       the paper: ink is the full distance D (73 points by day, 75 by night),
+       then D/φ^0.25, D/φ, D/φ^4, D/φ^5 and D/φ^7, so contrast falls off
+       evenly. Status and series hues turn from the accent's 67.5° by the
+       golden angle, 137.5°, which keeps any number of them far apart. */
     --bg:           light-dark(#f7f3ec, #121110);
-    --bg-2:         light-dark(#efe9de, #1c1a17);
-    --paper:        light-dark(#f7f3ec, #121110);
-    --ink:          light-dark(#201d18, #ece7df);
-    --ink-2:        light-dark(#35312a, #d8d2c6);
-    --fg:           light-dark(#201d18, #ece7df);
-    --muted:        light-dark(#6f6759, #9a938a);
-    --accent:       light-dark(#9c6520, #d4a15a);
-    --accent-warm:  light-dark(#9c6520, #d4a15a);
-    --link:         light-dark(#9c6520, #d4a15a);
-    --rule:         light-dark(#ddd5c7, #33302b);
-    --rule-soft:    light-dark(#e7e0d3, #262420);
-    --code-bg:      light-dark(#efe9de, #1c1a17);
-    --tag-bg:       light-dark(#efe9de, #1c1a17);
-    --ok:           light-dark(#4f6b2a, #a9b665);   /* "fixed" in the ledger */
+    --bg-2:         light-dark(oklch(94.0% 0.016 82.8), oklch(20.4% 0.007 78.2));   /* D/φ^7 */
+    --paper:        var(--bg);
+    --ink:          light-dark(#201d18, #ece7df);                                   /* D */
+    --ink-2:        light-dark(oklch(31.5% 0.013 81.7), oklch(84.5% 0.018 84.6));   /* D/φ^0.25 */
+    --fg:           var(--ink);
+    --muted:        light-dark(oklch(51.2% 0.024 81.7), oklch(64.3% 0.015 74.4));   /* D/φ */
+    /* By day 54.9% is the lightest this hue clears 4.5:1 on the paper. */
+    --accent:       light-dark(oklch(54.9% 0.108 67.5), #d4a15a);
+    --accent-warm:  var(--accent);
+    --link:         var(--accent);
+    --rule:         light-dark(oklch(85.8% 0.021 81.8), oklch(28.8% 0.010 80.7));   /* D/φ^4 */
+    --rule-soft:    light-dark(oklch(89.9% 0.019 83.1), oklch(24.6% 0.008 84.6));   /* D/φ^5 */
+    --code-bg:      var(--bg-2);
+    --tag-bg:       var(--bg-2);
+    /* "fixed" in the ledger: the accent ("open") turned by the golden angle. */
+    --ok:           light-dark(oklch(50% 0.085 205), oklch(76% 0.100 205));
     /* Chart marks: the dark step sits lower than the text accent so bars stay
        inside the lightness band that keeps them legible on the dark surface. */
     --bar:          light-dark(#9c6520, #b88140);
@@ -92,14 +100,25 @@
     --space-5:  2.618rem;   /* φ^2   36.7px */
     --space-6:  4.236rem;   /* φ^3   59.3px */
 
+    /* ---- Baseline grid ----
+       A line of body text is one --line tall. In the article flow every block
+       takes whole half-lines, so the text keeps one rhythm down the page;
+       there the φ spacing steps round to the nearest half-line. */
+    --line:     calc(var(--lh-base) * 1rem);   /* 22.7px */
+
+    /* ---- Character grid ----
+       One cell of the base face, 1200/2048 em: indents, frames and ledger
+       columns are whole cells, wherever the text inside is smaller. */
+    --cell:     0.586rem;
+
     /* ---- Layout ----
        The column is φ^8 rem wide, which is 80 columns of the mono face:
        a terminal's width, so most code fits without scrolling. */
     --measure:  46.98rem;
     --gutter:   var(--space-4);
     /* How far code blocks reach into the gutter, so their text lines up with
-       the prose and gets the full 80 columns. */
-    --bleed:    var(--space-3);
+       the prose and gets the full 80 columns; on phones, the whole gutter. */
+    --bleed:    min(calc(2 * var(--cell)), var(--gutter));
 
     /* ---- Radius ---- */
     --radius-sm: 2px;
@@ -109,10 +128,15 @@
     /* ---- Border widths ---- */
     --border:    1px;
 
-    /* ---- Transitions ---- */
-    --transition-fast: 0.12s ease;
-    --transition:      0.15s ease;
-    --transition-slow: 0.18s ease;
+    /* ---- Transitions: 100ms × φ^n, far enough apart to feel different ---- */
+    --transition-fast: 100ms ease;   /* φ^0 */
+    --transition:      162ms ease;   /* φ   */
+    --transition-slow: 262ms ease;   /* φ^2 */
+    --transition-long: 424ms ease;   /* φ^3: the books turning */
+
+    /* ---- Weight: light text on dark paper reads heavier, so by night every
+       weight drops 30 on the font's axis (it runs from 350) ---- */
+    --weight-adjust: -30;
 
     /* ---- Small-caps label voice ---- */
     --label-tracking: 0.146em;   /* φ^-4 */
@@ -131,6 +155,7 @@
    the system preference, unless the reader picked a theme. */
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
+        --weight-adjust: 0;
         --scene-stars: 0;
         --scene-grain: 1;
         --sun:   none;
@@ -140,6 +165,7 @@
 
 :root[data-theme="light"] {
     color-scheme: light;
+    --weight-adjust: 0;
     --scene-stars: 0;
     --scene-grain: 1;
     --sun:   none;
@@ -148,6 +174,7 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
+    --weight-adjust: -30;
     --scene-stars: 1;
     --scene-grain: 0;
     --sun:   block;
@@ -177,13 +204,15 @@ body {
     color: var(--fg);
     font-family: var(--text);
     font-size: var(--fs-base);
+    font-weight: calc(400 + var(--weight-adjust));
     line-height: var(--lh-base);
     padding: var(--space-5) var(--gutter);
     max-width: calc(var(--measure) + 2 * var(--gutter));
     margin: 0 auto;
     min-height: 100vh;
     position: relative;
-    font-feature-settings: "kern", "liga";
+    /* ss01 is the italic's cursive set; the upright has none. */
+    font-feature-settings: "kern", "liga", "ss01";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -480,7 +509,7 @@ main {
 /* ---- Headings: hierarchy by weight and voice, not size jumps ---- */
 h1, h2, h3, h4 {
     color: var(--ink);
-    line-height: var(--lh-tight);
+    line-height: var(--line);
     font-family: var(--text);
     letter-spacing: -0.015em;
     word-spacing: var(--prose-word-gap);
@@ -488,31 +517,34 @@ h1, h2, h3, h4 {
 }
 
 h1 {
-    font-weight: 500;
+    font-weight: calc(500 + var(--weight-adjust));
     font-size: var(--fs-2xl);
-    margin-bottom: var(--space-3);
+    line-height: calc(2 * var(--line));   /* φ^2 × 2/φ: exactly two lines */
+    margin-bottom: calc(var(--line) / 2);
     letter-spacing: -0.025em;
 }
 
 article h1 {
     font-size: var(--fs-xl);
-    margin-bottom: var(--space-2);
+    line-height: calc(1.5 * var(--line));
+    margin-bottom: calc(var(--line) / 2);
 }
 
 h2 {
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     font-size: var(--fs-lg);
-    margin-top: var(--space-5);
-    margin-bottom: var(--space-3);
+    line-height: calc(1.5 * var(--line));
+    margin-top: calc(2 * var(--line));
+    margin-bottom: calc(var(--line) / 2);
     letter-spacing: -0.012em;
 }
 
 h3 {
-    font-weight: 500;
+    font-weight: calc(500 + var(--weight-adjust));
     font-style: italic;
     font-size: var(--fs-md);
-    margin-top: var(--space-4);
-    margin-bottom: var(--space-1);
+    margin-top: calc(1.5 * var(--line));
+    margin-bottom: calc(var(--line) / 2);
     letter-spacing: 0;
 }
 
@@ -520,17 +552,23 @@ h2, h3, h4 {
     scroll-margin-top: 1rem;
 }
 
+/* Bold follows the theme's weight like every other. */
+strong, b {
+    font-weight: calc(700 + var(--weight-adjust));
+}
+
 /* Small-caps section labels (home sections, list pages) */
 .section-label {
     font-family: var(--text);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     font-style: normal;
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
     color: var(--muted);
-    margin-top: var(--space-6);
-    margin-bottom: var(--space-4);
+    line-height: var(--line);
+    margin-top: calc(2.5 * var(--line));
+    margin-bottom: var(--line);
 }
 
 article > .section-label:first-child {
@@ -543,7 +581,7 @@ article > .section-label:first-child {
     grid-template-columns: 1fr 2.618fr;   /* 1 : φ^2 */
     align-items: start;
     gap: var(--space-5);
-    margin-bottom: var(--space-5);
+    margin-bottom: calc(1.5 * var(--line));
 }
 
 .hero-text p:last-child {
@@ -571,7 +609,7 @@ article h4[id]::before {
     left: -1.2rem;
     color: var(--muted);
     opacity: 0;
-    font-weight: 400;
+    font-weight: calc(400 + var(--weight-adjust));
     font-style: normal;
 }
 
@@ -588,8 +626,10 @@ main :is(p, li, dd, blockquote, figcaption) {
 }
 
 article p {
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--line);
     hyphens: auto;
+    /* Only words of 8 or more letters break, leaving 4 on each side. */
+    hyphenate-limit-chars: 8 4 4;
     overflow-wrap: break-word;
     text-wrap: pretty;
 }
@@ -600,7 +640,7 @@ article p {
 article hr {
     border: none;
     height: auto;
-    margin: var(--space-5) 0;
+    margin: calc(1.5 * var(--line)) 0;
     text-align: center;
     color: var(--muted);
     font-family: var(--mono);
@@ -614,7 +654,7 @@ article hr::before {
     display: block;
     /* 78 columns at about 0.6em each. */
     font-size: min(var(--fs-xs), 100cqi / 47);
-    line-height: 1.6;
+    line-height: var(--line);
 }
 
 article hr:nth-of-type(5n + 1)::before { content: "00000000  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|"; }
@@ -634,7 +674,7 @@ article > details + p::first-letter {
     float: left;
     margin: 0.08em 0.12em -0.05em 0;
     color: var(--ink);
-    font-weight: 500;
+    font-weight: calc(500 + var(--weight-adjust));
     font-feature-settings: "kern", "liga";
 }
 
@@ -691,35 +731,38 @@ article a[href^="http"]:not([href*="erickcestari.dev"])::after {
 
 /* ---- Lists ---- */
 article ul, article ol {
-    margin-left: var(--space-4);
-    margin-bottom: var(--space-4);
+    margin-left: calc(3 * var(--cell));
+    margin-bottom: var(--line);
 }
 
-article li {
-    margin-bottom: var(--space-0);
+/* A bullet set in the face: it takes whole cells, and unlike the drawn disc
+   it never stretches its line off the grid. The escape eats one space. */
+article ul {
+    list-style-type: "\2022  ";
 }
 
 /* ---- Code & preformatted (mono is reserved for the machine voice) ---- */
+/* Half a line above and below keeps the block on the baseline grid. */
 article pre {
     background: var(--bg-2);
     border-radius: var(--radius-md);
     margin-inline: calc(-1 * var(--bleed));
-    padding: var(--space-3) var(--bleed);
+    padding: calc(var(--line) / 2) var(--bleed);
     overflow-x: auto;
     /* Go indents with tabs; at the default 8 an indented 77-column line
        overflows the 80-column block. */
     tab-size: 4;
-    margin-bottom: var(--space-4);
     font-size: var(--fs-base);
-    line-height: var(--lh-base);
+    line-height: var(--line);
     font-family: var(--mono);
     color: var(--ink-2);
 }
 
-/* On the plain grid, and never hyphenated: a broken "re-ject" reads as a
-   different identifier. */
+/* On the plain grid, in the plain italic (the cursive set is for prose), and
+   never hyphenated: a broken "re-ject" reads as a different identifier. */
 article code {
     font-family: var(--mono);
+    font-feature-settings: normal;
     letter-spacing: normal;
     word-spacing: normal;
     hyphens: manual;
@@ -812,8 +855,8 @@ article pre .hl-markup.hl-deleted {
 /* ---- Tables ---- */
 article table {
     border-collapse: collapse;
-    margin-bottom: var(--space-4);
-    margin-top: var(--space-1);
+    margin-bottom: var(--line);
+    padding-bottom: var(--snap, 0px);   /* post.js; padding, as margins collapse */
     font-family: var(--mono);
     font-size: var(--fs-base);
     width: 100%;
@@ -823,7 +866,7 @@ article table {
 
 article th, article td {
     text-align: left;
-    padding: var(--space-2) var(--space-3);
+    padding: calc(var(--line) / 4 - var(--border) / 2) var(--cell);
     border-bottom: var(--border) solid var(--rule-soft);
     border-left: none;
     border-right: none;
@@ -832,7 +875,7 @@ article th, article td {
 
 article thead th {
     color: var(--muted);
-    font-weight: 500;
+    font-weight: calc(500 + var(--weight-adjust));
     border-bottom: var(--border) solid var(--rule);
     text-transform: lowercase;
     letter-spacing: 0.04em;
@@ -842,22 +885,30 @@ article thead th {
 article img {
     max-width: 100%;
     height: auto;
-    margin-bottom: 1rem;
 }
 
 /* Cover art opens the post, above the title. */
+/* Whole and at its own shape: blog-gen gives the image its size, so its room
+   is held before it loads, and post.js pads the wrapper to whole half-lines.
+   Covers drawn from prompts/blog-cover-prompt.md are golden rectangles. */
 .post-cover {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1200 / 630;
-    object-fit: cover;
-    border: var(--border) solid var(--rule);
-    border-radius: var(--radius-sm);
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--line);
+    padding-bottom: var(--snap, 0px);
 }
 
-article figure:has(figcaption) {
-    margin-bottom: var(--space-4);
+.post-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: var(--border) solid var(--rule);
+    border-radius: var(--radius-sm);
+}
+
+/* post.js sets --snap to round each figure up to whole half-lines. It pads
+   rather than adds margin: a heading's larger margin would swallow it. */
+article figure {
+    margin-bottom: var(--line);
+    padding-bottom: var(--snap, 0px);
 }
 
 article figure:has(figcaption) img {
@@ -871,12 +922,8 @@ article figcaption {
     font-style: italic;
     font-size: var(--fs-base);
     text-align: center;
-    margin-top: var(--space-2);
-    line-height: var(--lh-snug);
-}
-
-article > figure:first-of-type {
-    margin-bottom: 1rem;
+    margin-top: calc(var(--line) / 2);
+    line-height: var(--line);
 }
 
 article > figure:first-of-type img {
@@ -886,10 +933,10 @@ article > figure:first-of-type img {
 /* ---- Blockquotes ---- */
 article blockquote {
     border-left: 2px solid var(--accent);
-    padding: var(--space-0) 0 var(--space-0) var(--space-3);
+    padding-left: calc(2 * var(--cell) - 2px);
     color: var(--ink-2);
     font-style: italic;
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--line);
 }
 
 article blockquote.pull {
@@ -897,10 +944,10 @@ article blockquote.pull {
     text-align: center;
     font-style: italic;
     font-size: var(--fs-md);
-    line-height: var(--lh-snug);
+    line-height: var(--line);
     color: var(--ink);
-    padding: var(--space-3) var(--space-2);
-    margin: var(--space-5) auto;
+    padding: calc(var(--line) / 2) var(--cell);
+    margin: calc(1.5 * var(--line)) auto;
     max-width: 90%;
     quotes: "\201C" "\201D";
 }
@@ -928,15 +975,14 @@ article blockquote.pull::after {
 /* ---- Footnotes ---- */
 .footnote-definition {
     font-size: var(--fs-base);
-    line-height: var(--lh-base);
+    line-height: var(--line);
     color: var(--muted);
-    margin-bottom: 0.4rem;
-    padding-left: 0.4rem;
+    padding-left: var(--cell);
 }
 
 .footnote-definition:first-of-type {
-    margin-top: var(--space-5);
-    padding-top: var(--space-3);
+    margin-top: calc(1.5 * var(--line));
+    padding-top: calc(var(--line) / 2 - var(--border));
     border-top: var(--border) solid var(--rule);
 }
 
@@ -946,7 +992,7 @@ article blockquote.pull::after {
 }
 
 .footnote-definition-label {
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     color: var(--ink);
     margin-right: 0.4rem;
 }
@@ -969,14 +1015,14 @@ sup.footnote-reference a {
 
 .ledger-row {
     display: grid;
-    grid-template-columns: 2.75rem 1fr auto;
+    /* 15 cells hold "~100,000 blocks ago" at the smaller size. */
+    grid-template-columns: calc(3 * var(--cell)) 1fr calc(15 * var(--cell));
     grid-template-areas:
         "no title date"
         "no tags  block";
-    column-gap: var(--space-3);
-    row-gap: var(--space-1);
+    column-gap: var(--cell);
     align-items: baseline;
-    padding: var(--space-3) 0;
+    padding: calc(var(--line) / 2 - var(--border)) 0 calc(var(--line) / 2);
     border-top: var(--border) solid var(--rule);
     position: relative;
 }
@@ -992,6 +1038,7 @@ sup.footnote-reference a {
 .ledger-block {
     font-family: var(--mono);
     font-size: var(--fs-xs);
+    line-height: var(--line);
     font-variant-numeric: tabular-nums;
     color: var(--muted);
 }
@@ -1004,9 +1051,9 @@ sup.footnote-reference a {
 .ledger-title {
     grid-area: title;
     font-size: var(--fs-base);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     color: var(--ink);
-    line-height: var(--lh-tight);
+    line-height: var(--line);
     letter-spacing: -0.012em;
 }
 
@@ -1057,7 +1104,8 @@ button.ledger-tag[aria-pressed="true"] {
 
 /* "showing eclair: 1 of 4 [x clear]" above a filtered list. */
 .ledger-filter {
-    margin: 0 0 0.6rem;
+    margin: 0;
+    line-height: var(--line);
     font-family: var(--mono);
     font-size: var(--fs-xs);
     color: var(--muted);
@@ -1155,7 +1203,7 @@ button.ledger-tag[aria-pressed="true"] {
     height: var(--h);
     transform-style: preserve-3d;
     transform: rotateY(26deg);
-    transition: transform 0.55s ease;
+    transition: transform var(--transition-long);
 }
 .book-card:hover .book,
 .book-card:focus-within .book {
@@ -1228,7 +1276,7 @@ button.ledger-tag[aria-pressed="true"] {
 .book-card .fmt {
     font-family: var(--text);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
     color: var(--muted);
@@ -1243,7 +1291,7 @@ button.ledger-tag[aria-pressed="true"] {
     font-family: var(--text);
     font-style: italic;
     font-size: var(--fs-base);
-    margin-bottom: var(--space-5);
+    margin-bottom: calc(1.5 * var(--line));
 }
 
 /* A CSS escape swallows the space after it, hence the doubled one. */
@@ -1263,8 +1311,11 @@ button.ledger-tag[aria-pressed="true"] {
    the days since the previous one, so the track's spacing tells the time. */
 .timeline {
     list-style: none;
-    margin: var(--space-3) 0 var(--space-4) var(--space-0);
-    padding-left: var(--space-4);
+    /* The track runs down the middle of the first cell, like a "│", and the
+       text starts three cells in, as list items do. */
+    --track: calc(2.5 * var(--cell) - var(--border));
+    margin: calc(var(--line) / 2) 0 var(--line) calc(var(--cell) / 2);
+    padding-left: var(--track);
     border-left: var(--border) solid var(--rule);
 }
 
@@ -1273,6 +1324,13 @@ button.ledger-tag[aria-pressed="true"] {
     position: relative;
     padding-top: var(--pad);
     margin-bottom: 0;
+}
+
+/* Gaps round up to whole half-lines, so the dates stay on the grid. */
+@supports (top: round(up, 1px, 1px)) {
+    .timeline li {
+        --pad: round(up, calc(1.3rem + var(--gap, 0) * 0.42rem), var(--line) / 2);
+    }
 }
 
 .timeline li:first-child {
@@ -1284,7 +1342,7 @@ button.ledger-tag[aria-pressed="true"] {
 .timeline li::after {
     content: "";
     position: absolute;
-    left: calc(-1 * var(--space-4) - 5px);
+    left: calc(-1 * var(--track) - 5px);
     top: calc(var(--pad) + var(--lh-base) * 0.5em - 4.5px);
     width: 9px;
     height: 9px;
@@ -1305,7 +1363,7 @@ button.ledger-tag[aria-pressed="true"] {
 }
 
 .timeline p {
-    margin: 0.1rem 0 0;
+    margin: 0;
 }
 
 /* Sits in the empty stretch of track it measures. */
@@ -1319,12 +1377,46 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--muted);
 }
 
+/* ---- Frames: text-mode boxes on the character grid ----
+   Box-drawing glyphs only join at the face's own line height, and text here
+   leads at φ, so a frame is ruled where the glyphs would sit: half a cell in
+   from the box's sides and half a line in from its top and bottom. A label
+   is set into the top rule, "┌─ contents ─┐". The frame reaches two cells
+   into the gutter, so what it holds lines up with the column. */
+.advisory,
+.toc {
+    position: relative;
+    margin-inline: calc(-2 * var(--cell));
+    padding: var(--line) calc(2 * var(--cell));
+}
+
+.advisory::before,
+.toc::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--line) / 2) calc(var(--cell) / 2);
+    border: var(--border) solid var(--rule);
+    pointer-events: none;
+}
+
+/* Labels sit on the top rule and mask it behind them. */
+.toc summary,
+.advisory::after {
+    position: absolute;
+    top: 0;
+    padding: 0 var(--cell);
+    line-height: var(--line);
+    background: var(--bg);
+}
+
+.toc summary,
+.advisory::after {
+    left: var(--cell);
+}
+
 /* ---- Table of contents ---- */
 .toc {
-    background: var(--bg-2);
-    border-radius: var(--radius-md);
-    padding: var(--space-3) var(--space-4);
-    margin-bottom: var(--space-5);
+    margin-bottom: calc(1.5 * var(--line));
     font-size: var(--fs-base);
 }
 
@@ -1333,7 +1425,7 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--muted);
     font-family: var(--text);
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     text-transform: uppercase;
     letter-spacing: var(--label-tracking);
     list-style: none;
@@ -1348,19 +1440,18 @@ button.ledger-tag[aria-pressed="true"] {
 
 .toc ul {
     list-style: none;
-    margin: var(--space-2) 0 0 0;
+    margin: 0;
     font-family: var(--text);
     font-size: var(--fs-base);
     color: var(--muted);
 }
 
 .toc li {
-    margin-bottom: 0.15rem;
-    line-height: var(--lh-snug);
+    line-height: var(--line);
 }
 
 .toc li.toc-h3 {
-    padding-left: 1.25rem;
+    padding-left: calc(2 * var(--cell));
     font-style: italic;
 }
 
@@ -1401,15 +1492,18 @@ button.ledger-tag[aria-pressed="true"] {
         max-height: calc(100vh - 2 * var(--space-5));
         overflow-y: auto;
         margin-bottom: 0;
-        background: transparent;
-        border-radius: 0;
         padding: 0 0 0 1.2em;
     }
 
+    .toc::before { content: none; }
+    .toc { margin: 0; }
+
     .toc summary {
+        position: static;
         display: block;
+        padding: 0;
+        background: none;
         pointer-events: none;
-        margin-bottom: 0.6rem;
     }
 
     .toc summary::before,
@@ -1439,8 +1533,12 @@ button.ledger-tag[aria-pressed="true"] {
 }
 
 /* ---- Code blocks: a [copy] button in the corner (post.js) ---- */
+/* blog-gen's frame around each block; the button hangs in its corner. post.js
+   sets --snap when a sideways scrollbar sets the block off the grid. */
 .code {
     position: relative;
+    margin-bottom: var(--line);
+    padding-bottom: var(--snap, 0px);
 }
 
 .copy {
@@ -1458,6 +1556,11 @@ button.ledger-tag[aria-pressed="true"] {
     transition: opacity var(--transition), color var(--transition);
 }
 
+.code:hover .copy,
+.copy:focus-visible {
+    opacity: 1;
+}
+
 .copy::before,
 .copy-inline::before { content: "["; }
 .copy::after,
@@ -1470,11 +1573,6 @@ button.ledger-tag[aria-pressed="true"] {
 .copy-inline::before,
 .copy-inline::after {
     color: color-mix(in oklab, var(--muted) 60%, transparent);
-}
-
-.code:hover .copy,
-.copy:focus-visible {
-    opacity: 1;
 }
 
 .copy:hover {
@@ -1710,7 +1808,7 @@ article .hp-privacy-title {
 
 .hp-total-value {
     font-size: var(--fs-3xl);
-    font-weight: 500;
+    font-weight: calc(500 + var(--weight-adjust));
     line-height: 1;
     color: var(--ink);
     font-variant-numeric: lining-nums tabular-nums;
@@ -1722,8 +1820,9 @@ article .hp-privacy-title {
     font-size: var(--fs-base);
 }
 
-/* Per-day stacked columns. Series colors are the validated categorical slots
-   1 to 3 (light and dark steps); the folded tail stays a quiet neutral. */
+/* Per-day stacked columns. Series hues turn from the accent by the golden
+   angle at one lightness and chroma, so none outweighs another, and each
+   clears 3:1 on the paper; the folded tail stays a quiet neutral. */
 .hp-chart {
     --hp-axis: 3.25rem;
     position: relative;
@@ -1732,9 +1831,9 @@ article .hp-privacy-title {
     font-size: var(--fs-xs);
 }
 
-.hp-s1    { background: light-dark(#2a78d6, #3987e5); }
-.hp-s2    { background: light-dark(#eb6834, #d95926); }
-.hp-s3    { background: light-dark(#1baf7a, #199e70); }
+.hp-s1    { background: light-dark(oklch(58% 0.095 205), oklch(70% 0.115 205)); }
+.hp-s2    { background: light-dark(oklch(58% 0.095 342.5), oklch(70% 0.115 342.5)); }
+.hp-s3    { background: light-dark(oklch(58% 0.095 120), oklch(70% 0.115 120)); }
 .hp-other { background: light-dark(#cbc2b2, #4a453e); }
 
 article .hp-legend {
@@ -1856,7 +1955,7 @@ article .hp-legend li {
 .hp-tip-total {
     margin-bottom: 0.3rem;
     color: var(--ink);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
 }
 
 .hp-tip-row {
@@ -1867,7 +1966,7 @@ article .hp-legend li {
 
 .hp-tip-row strong {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: calc(600 + var(--weight-adjust));
     font-variant-numeric: tabular-nums;
 }
 
@@ -1884,7 +1983,7 @@ article .hp-table {
 
 .hp-table th,
 .hp-table td {
-    padding: 0.55rem 0.6rem;
+    padding: calc(var(--line) / 4 - var(--border) / 2) var(--cell);
 }
 
 .hp-recent td:first-child,
@@ -2122,15 +2221,18 @@ article pre.stamp {
 /* ---- A finding at a glance: blog-gen's advisory box under the post meta ---- */
 .advisory {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: var(--space-1) var(--space-4);
-    margin: calc(-1 * var(--space-3)) 0 var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    border: var(--border) solid var(--rule);
-    border-radius: var(--radius-md);
+    grid-template-columns: repeat(auto-fill, minmax(calc(26 * var(--cell)), 1fr));
+    column-gap: calc(2 * var(--cell));
+    margin-block: calc(-1 * var(--line)) calc(1.5 * var(--line));
     font-family: var(--mono);
     font-size: var(--fs-xs);
-    line-height: var(--lh-snug);
+    line-height: var(--line);
+}
+
+.advisory::after {
+    content: "finding";
+    content: "finding" / "";
+    color: var(--muted);
 }
 
 .advisory div {
@@ -2190,7 +2292,8 @@ article pre.stamp {
 
 /* ---- The blog page's line about the feed ---- */
 .feed-link {
-    margin: calc(-1 * var(--space-1)) 0 var(--space-4);
+    margin: calc(var(--line) / -2) 0 var(--line);
+    line-height: var(--line);
     font-family: var(--mono);
     font-size: var(--fs-xs);
     color: var(--muted);
@@ -2347,7 +2450,15 @@ article img.is-zoomable {
         padding-block: var(--space-4);
     }
 
-    h1 { font-size: var(--fs-xl); }
+    h1 {
+        font-size: var(--fs-xl);
+        line-height: calc(1.5 * var(--line));
+    }
+
+    /* Whole half-lines tall, so the bio below stays on the grid. */
+    .portrait {
+        width: calc(8.5 * var(--line));
+    }
 
     header {
         margin-bottom: var(--space-5);
@@ -2381,11 +2492,11 @@ article img.is-zoomable {
     }
 
     .section-label {
-        margin-top: var(--space-5);
+        margin-top: calc(1.5 * var(--line));
     }
 
     .ledger-row {
-        grid-template-columns: 2.25rem auto 1fr;
+        grid-template-columns: calc(3 * var(--cell)) auto 1fr;
         grid-template-areas:
             "no title title"
             "no tags  tags"
@@ -2423,10 +2534,13 @@ article img.is-zoomable {
             "controls";
     }
 
-    .post-cover {
-        margin-bottom: var(--space-3);
+    /* No gutter to reach into here. */
+    .advisory,
+    .toc {
+        margin-inline: 0;
     }
 
+    /* Code reaches the screen's edge, where a rounded corner floats. */
     article pre {
         border-radius: 0;
     }
