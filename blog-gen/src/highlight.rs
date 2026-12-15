@@ -27,8 +27,9 @@ impl Highlighter {
         }
     }
 
-    /// Renders one fenced block. An absent or unrecognised language degrades to
-    /// plain escaped text rather than failing the build.
+    /// Renders one fenced block, in the `.code` frame the stylesheet rules and
+    /// post.js hangs its [copy] button on. An absent or unrecognised language
+    /// degrades to plain escaped text rather than failing the build.
     pub fn block(&self, lang: Option<&str>, code: &str) -> String {
         let body = lang
             .and_then(|l| self.syntaxes.find_syntax_by_token(l))
@@ -37,11 +38,14 @@ impl Highlighter {
 
         match lang {
             Some(l) => format!(
-                "<pre><code class=\"language-{}\">{}</code></pre>\n",
+                "<div class=\"code\"><pre><code class=\"language-{}\">{}</code></pre></div>\n",
                 escape_html(l),
                 body
             ),
-            None => format!("<pre><code>{}</code></pre>\n", body),
+            None => format!(
+                "<div class=\"code\"><pre><code>{}</code></pre></div>\n",
+                body
+            ),
         }
     }
 

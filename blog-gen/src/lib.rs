@@ -11,6 +11,7 @@ use pulldown_cmark::{
 use sha2::{Digest, Sha256};
 
 mod highlight;
+mod imagesize;
 mod minify;
 mod randomart;
 mod timeline;
@@ -47,11 +48,18 @@ struct Post {
     block: Option<u64>,
     /// Publication order, 1 for the oldest post.
     number: usize,
-    /// File name of the post's cover art, if the post directory ships one.
-    cover: Option<String>,
+    /// The post's cover art, if the post directory ships one.
+    cover: Option<Cover>,
     html: String,
     toc: String,
     reading_time: u32,
+}
+
+/// A cover's file name, and its pixel size when `imagesize` reads the format,
+/// so the page holds the cover's room before it loads.
+struct Cover {
+    file: String,
+    size: Option<(u32, u32)>,
 }
 
 struct Heading {
@@ -246,7 +254,7 @@ fn parse_post(
 fn parse_source(
     raw: &str,
     default_slug: &str,
-    cover: Option<String>,
+    cover: Option<Cover>,
     hl: &Highlighter,
 ) -> Result<Post, String> {
     let (meta, body) = split_frontmatter(raw);
@@ -326,7 +334,7 @@ fn parse_source(
 
 /// A post's cover is any image in its directory named `cover.*` or `*-cover.*`;
 /// `copy_assets` already ships it next to the rendered page.
-fn find_cover(dir: &Path) -> Option<String> {
+fn find_cover(dir: &Path) -> Option<Cover> {
     const IMAGE_EXTS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "avif", "gif"];
 
     let mut names: Vec<String> = fs::read_dir(dir)
@@ -347,7 +355,11 @@ fn find_cover(dir: &Path) -> Option<String> {
 
     // Directory order is arbitrary; sort so a second cover never flips the pick.
     names.sort();
-    names.into_iter().next()
+    let file = names.into_iter().next()?;
+    let size = fs::read(dir.join(&file))
+        .ok()
+        .and_then(|bytes| imagesize::size(&bytes));
+    Some(Cover { file, size })
 }
 
 fn estimate_reading_minutes(body: &str) -> u32 {
@@ -641,7 +653,7 @@ fn humanize_date(iso: &str) -> String {
 fn cover_path(p: &Post) -> Option<String> {
     p.cover
         .as_ref()
-        .map(|file| format!("/blog/{}/{}", p.slug, file))
+        .map(|cover| format!("/blog/{}/{}", p.slug, cover.file))
 }
 
 /// 969369 -> "969,369", the way block explorers print heights.
@@ -753,9 +765,18 @@ fn render_post(tmpl: &str, p: &Post, older: Option<&Post>, newer: Option<&Post>)
         )
     });
     let cover = cover_path(p);
-    // Decorative: the title right below it already names the post.
+    // Decorative: the title right below it already names the post. Its size,
+    // when known, holds its room at its own shape; the wrapper is what post.js
+    // pads onto the baseline grid.
     let cover_tag = cover.as_ref().map_or(String::new(), |src| {
-        format!("<img class=\"post-cover\" src=\"{src}\" alt=\"\" fetchpriority=\"high\" decoding=\"async\">")
+        let size = p
+            .cover
+            .as_ref()
+            .and_then(|c| c.size)
+            .map_or(String::new(), |(w, h)| format!(" width=\"{w}\" height=\"{h}\""));
+        format!(
+            "<div class=\"post-cover\"><img src=\"{src}\" alt=\"\"{size} fetchpriority=\"high\" decoding=\"async\"></div>"
+        )
     });
     // Social cards fall back to the portrait for posts that ship no cover.
     let og_image = cover.as_ref().map_or_else(
@@ -958,6 +979,23 @@ mod tests {
 
     const FINDING: &str = "---\ntitle: Crashing a <node>\ndate: 2026-09-30\n\
 target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n";
+
+    #[test]
+    fn a_cover_holds_its_own_size() {
+        let mut p = post(FINDING).unwrap();
+        p.cover = Some(Cover {
+            file: "c-cover.jpg".into(),
+            size: Some((1734, 907)),
+        });
+        let html = render_post("{{cover}}", &p, None, None);
+        assert!(html.contains(
+            "<img src=\"/blog/slug/c-cover.jpg\" alt=\"\" width=\"1734\" height=\"907\""
+        ));
+
+        p.cover.as_mut().unwrap().size = None;
+        let html = render_post("{{cover}}", &p, None, None);
+        assert!(html.contains("<img src=\"/blog/slug/c-cover.jpg\" alt=\"\" fetchpriority"));
+    }
 
     #[test]
     fn heights_are_grouped_by_thousands() {
