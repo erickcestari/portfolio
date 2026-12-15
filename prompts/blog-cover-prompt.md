@@ -69,9 +69,12 @@ flat vector-sticker style, modern devices or screens.
 
 ### Output  (copy verbatim into your prompt)
 
-- Aspect ratio 1.91:1, at least 2400x1260 px, larger if supported. Full-bleed,
-  edge to edge. The site displays it as a 1200x630 Open Graph cover, so render
-  high and let it downscale.
+- Aspect ratio 1.618:1, the golden rectangle, at least 2400x1483 px, larger if
+  supported; if only fixed ratios are offered, use 16:10. Full-bleed, edge to
+  edge. The site shows it whole above the post's title, so render high and let
+  it downscale.
+- Keep the subject and the calm area inside the middle 85% of the height:
+  social cards crop the same image to 1.91:1 around its centre.
 - Leave one calm area in the frame, in case a title is laid over it later in HTML.
   Also render a 1:1 crop-safe variant if supported.
 - Reply with the image plus one sentence confirming the scene, and a kebab-case
