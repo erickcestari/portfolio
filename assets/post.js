@@ -2,7 +2,8 @@
 // contents from anywhere in the post; an offer to continue where the reader
 // left off; heading links that copy themselves; the contents entry for the
 // section named in the URL, marked as current; a [copy] button on each code
-// block; and figures that open full size when scaled down.
+// block; blocks kept on the baseline grid; and figures that open full size
+// when scaled down.
 
 import { copyButton } from "./copy.js";
 
@@ -166,15 +167,29 @@ for (const heading of article.querySelectorAll("h2[id], h3[id], h4[id]")) {
 
 // ---- Code blocks: a [copy] button ----
 
-// The post's randomart stamp is a <pre> too, but not code.
-for (const pre of article.querySelectorAll("pre:not(.stamp)")) {
-    // The button sits in a frame around the block rather than inside it, so it
-    // stays in the corner when a long line scrolls the code sideways.
-    const frame = document.createElement("div");
-    frame.className = "code";
-    pre.before(frame);
-    frame.append(pre, copyButton(() => pre.textContent, "Copy the code", "copy"));
+// blog-gen frames each block; the button sits on the frame rather than in the
+// <pre>, so it stays in the corner when a long line scrolls the code sideways.
+for (const frame of article.querySelectorAll(".code")) {
+    const pre = frame.querySelector("pre");
+    frame.append(copyButton(() => pre.textContent, "Copy the code", "copy"));
 }
+
+// ---- Baseline grid: blocks of their own height snap to half-lines ----
+
+// An image or a sideways scrollbar sets a block's height off the grid; --snap
+// pads it out to the next half-line, so the text after it stays in rhythm.
+// The padding is left out of the measure, and a shortfall under half a pixel
+// is layout rounding, not worth a near-empty half-line.
+const halfLine = parseFloat(getComputedStyle(article).lineHeight) / 2;
+const snap = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+        const padded = parseFloat(target.style.getPropertyValue("--snap")) || 0;
+        const height = target.getBoundingClientRect().height - padded;
+        const rest = (halfLine - (height % halfLine)) % halfLine;
+        target.style.setProperty("--snap", `${(rest > halfLine - 0.5 ? 0 : rest).toFixed(2)}px`);
+    }
+});
+for (const block of article.querySelectorAll(".post-cover, figure, .code, table")) snap.observe(block);
 
 // ---- Figures: open full size when the column scales them down ----
 
