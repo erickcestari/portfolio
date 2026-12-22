@@ -9,7 +9,7 @@ const PONG = 65531;
 const MEMORY = 4 * 2 ** 30;
 const FULL = Math.ceil(MEMORY / PONG);
 const FLOOD_MS = 6000; // from empty to full
-const CELLS = 32;
+const CELLS = 20; // the line fits a phone
 // Under reduced motion the bar steps twice a second instead of sliding.
 const TICK_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 50;
 
