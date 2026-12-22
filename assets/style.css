@@ -42,7 +42,7 @@
     --link:         var(--accent);
     --rule:         light-dark(oklch(85.8% 0.021 81.8), oklch(28.8% 0.010 80.7));   /* D/φ^4 */
     --rule-soft:    light-dark(oklch(89.9% 0.019 83.1), oklch(24.6% 0.008 84.6));   /* D/φ^5 */
-    --code-bg:      var(--bg-2);
+    --code-bg:      light-dark(oklch(91.5% 0.019 82.8), oklch(23.5% 0.008 78.2));
     --tag-bg:       var(--bg-2);
     /* "fixed" in the ledger: the accent ("open") turned by the golden angle. */
     --ok:           light-dark(oklch(50% 0.085 205), oklch(76% 0.100 205));
@@ -794,12 +794,16 @@ article code {
     hyphens: manual;
     background: var(--code-bg);
     color: var(--ink-2);
-    padding: 0.1em 0.4em;
-    border-radius: var(--radius);
+    /* The tint reaches past the text by shadow, not padding, which pushed the
+       next comma or bracket a cell away. */
+    padding: 0.1em 0;
+    box-shadow: 0 0 0 0.12em var(--code-bg);
+    border-radius: var(--radius-sm);
 }
 
 article pre code {
     background: none;
+    box-shadow: none;
     padding: 0;
     border-radius: 0;
     font-size: inherit;
