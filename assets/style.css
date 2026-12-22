@@ -1190,12 +1190,14 @@ button.ledger-tag[aria-pressed="true"] {
 /* ---- Bookshelf: CSS 3D books ----
    Each book is a box turned in space: the cover image is the front face,
    a back face + left spine are painted in the per-book --color. Set --color
-   (and optionally --cover-bg) inline per book; geometry is shared. */
+   (and optionally --cover-bg) inline per book. Every book is --h tall and as
+   wide as its cover, from the img's width and height; --slot fits the widest. */
 .shelf {
+    --slot: 160px;
     list-style: none;
     margin-left: 0;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--slot), 1fr));
     gap: var(--space-5);
     padding: var(--space-4) 0;
     perspective: 1600px;
@@ -1204,16 +1206,14 @@ button.ledger-tag[aria-pressed="true"] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: var(--w, 128px);
+    width: var(--slot);
     text-align: center;
 }
 .book {
-    --w: 128px;
     --h: 192px;
     --d: 26px;                    /* book thickness */
     --color: #555;               /* spine + back cover */
     position: relative;
-    width: var(--w);
     height: var(--h);
     transform-style: preserve-3d;
     transform: rotateY(26deg);
@@ -1227,9 +1227,8 @@ button.ledger-tag[aria-pressed="true"] {
 .book__cover {
     position: relative;
     display: block;
-    width: var(--w);
+    width: auto;
     height: var(--h);
-    object-fit: cover;
     background: var(--color);     /* shown if the image is missing/transparent */
     transform: translateZ(calc(var(--d) / 2));
     border: 2px solid var(--rule);
@@ -1242,7 +1241,7 @@ button.ledger-tag[aria-pressed="true"] {
     position: absolute;
     top: 0;
     left: 0;
-    width: var(--w);
+    width: 100%;
     height: var(--h);
     background: var(--color);
     transform: translateZ(calc(var(--d) / -2));
