@@ -46,6 +46,12 @@ function show(dialog) {
 
 const bar = document.querySelector(".read-progress");
 const CELLS = 20;
+// Phones have no margin for the bar, so it lies over the text there: it drops
+// the gauge, and shows only while the reader scrolls up.
+const OVER_TEXT = matchMedia("(max-width: 600px)");
+const JITTER = 4; // px of scroll too small to be a change of direction
+let lastY = scrollY;
+let goingUp = false;
 
 /** How far through the article the reader is, 0 to 1. */
 function progress() {
@@ -65,8 +71,13 @@ const drawProgress = () => {
     const filled = Math.round(done * CELLS);
     const percent = String(Math.round(done * 100)).padStart(3);
     const hint = toc ? "  [toc]" : "";
-    bar.textContent = `[${"#".repeat(filled)}${"-".repeat(CELLS - filled)}] ${percent}%${hint}`;
-    bar.classList.toggle("is-reading", scrollY > 0);
+    const gauge = `[${"#".repeat(filled)}${"-".repeat(CELLS - filled)}] `;
+    bar.textContent = `${OVER_TEXT.matches ? "" : gauge}${percent}%${hint}`;
+    if (Math.abs(scrollY - lastY) > JITTER) {
+        goingUp = scrollY < lastY;
+        lastY = scrollY;
+    }
+    bar.classList.toggle("is-reading", scrollY > 0 && (goingUp || !OVER_TEXT.matches));
     remember(done);
 };
 addEventListener("scroll", () => {
