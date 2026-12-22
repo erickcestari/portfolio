@@ -852,13 +852,17 @@ fn render_ledger(tmpl: &str, posts: &[&Post]) -> String {
     tmpl.replace("{{items}}", &rows)
 }
 
-/// The 404 page, given every post as a link for its "did you mean" guess.
+/// The 404 page, given every post as a link for its "did you mean" guess, with
+/// its block's height for a visitor who asks for that block.
 fn render_not_found(tmpl: &str, posts: &[&Post]) -> String {
     let links: String = posts
         .iter()
         .map(|p| {
+            let block = p
+                .block
+                .map_or(String::new(), |h| format!(" data-block=\"{h}\""));
             format!(
-                "<a href=\"/blog/{}/\">{}</a>\n",
+                "<a href=\"/blog/{}/\"{block}>{}</a>\n",
                 p.slug,
                 escape_html(&p.title)
             )
@@ -1102,7 +1106,9 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
         let mut p = post(FINDING).unwrap();
         p.slug = "eclair-oom".into();
         let html = render_not_found("<template>{{known_posts}}</template>", &[&p]);
-        assert!(html.contains("<a href=\"/blog/eclair-oom/\">Crashing a &lt;node&gt;</a>"));
+        assert!(html.contains(
+            "<a href=\"/blog/eclair-oom/\" data-block=\"969369\">Crashing a &lt;node&gt;</a>"
+        ));
     }
 
     #[test]

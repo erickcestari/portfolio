@@ -2544,6 +2544,7 @@ article img.is-zoomable {
 
 /* ---- 404: the guess at the page meant (not-found.js) ---- */
 .did-you-mean,
+.block-note,
 .run-path {
     margin: -0.75rem 0 1.5rem;
     font-family: var(--mono);
@@ -2552,6 +2553,7 @@ article img.is-zoomable {
 }
 
 .did-you-mean::before,
+.block-note::before,
 .run-path::before {
     content: "# ";
 }
