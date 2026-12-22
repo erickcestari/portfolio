@@ -1975,7 +1975,6 @@ article .hp-legend li {
 .hp-column:hover,
 .hp-column:focus-visible {
     background: var(--rule-soft);
-    outline: none;
 }
 
 /* Stacked bottom-up; each segment's transparent bottom border is the 2px gap. */

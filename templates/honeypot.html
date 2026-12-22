@@ -46,7 +46,7 @@
                     <ul class="hp-legend" id="hp-legend"></ul>
                     <div class="hp-plot">
                         <div class="hp-grid" id="hp-grid"></div>
-                        <div class="hp-columns" id="hp-columns"></div>
+                        <div class="hp-columns" id="hp-columns" role="group" aria-label="Requests over time, arrow keys to move"></div>
                     </div>
                     <div class="hp-dates" id="hp-dates"></div>
                     <div class="hp-tip" id="hp-tip" hidden></div>
@@ -207,11 +207,15 @@
             }
             document.getElementById("hp-grid").replaceChildren(...ticks);
 
+            // One Tab stop for the whole chart: the arrows move it (see below). The
+            // columns are rebuilt, so one in focus gets its focus back.
             const columns = document.getElementById("hp-columns");
+            const focused = [...columns.children].indexOf(document.activeElement);
             columns.classList.toggle("is-dense", periods.length > 31);
             columns.replaceChildren(...periods.map(period => {
                 const column = el("div", "hp-column");
-                column.tabIndex = 0;
+                column.tabIndex = -1;
+                column.setAttribute("role", "img");
                 column.setAttribute("aria-label", [`${range.name(period.start)}: ${number.format(period.total)} requests`,
                     ...series.map(s => `${s.label} ${number.format(s.count(period))}`)].join(", "));
                 for (const s of series) {
@@ -228,12 +232,27 @@
                 column.addEventListener("blur", () => { tip.hidden = true; });
                 return column;
             }));
+            const stop = columns.children[focused] ?? columns.lastElementChild;
+            stop.tabIndex = 0;
+            if (focused !== -1) stop.focus({ preventScroll: true });
 
             const middle = periods[Math.floor((periods.length - 1) / 2)];
             document.getElementById("hp-dates").replaceChildren(
                 el("span", "", dayLabel(periods[0].start)), el("span", "", dayLabel(middle.start)),
                 el("span", "", range.now));
         }
+
+        document.getElementById("hp-columns").addEventListener("keydown", event => {
+            const all = [...event.currentTarget.children];
+            const at = all.indexOf(document.activeElement);
+            const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: all.length - 1 }[event.key];
+            if (at === -1 || to === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+            event.preventDefault();
+            if (!all[to]) return;
+            all[at].tabIndex = -1;
+            all[to].tabIndex = 0;
+            all[to].focus();
+        });
 
         // A trap's name opens its bait as the terminal session that would fetch it.
         // The slug is honeypot.rs's `label_slug`.
