@@ -1045,8 +1045,8 @@ sup.footnote-reference a {
 
 .ledger-row {
     display: grid;
-    /* 15 cells hold "~100,000 blocks ago" at the smaller size. */
-    grid-template-columns: calc(3 * var(--cell)) 1fr calc(15 * var(--cell));
+    /* 12 cells hold "block 1,000,000" at the smaller size. */
+    grid-template-columns: calc(3 * var(--cell)) 1fr calc(12 * var(--cell));
     grid-template-areas:
         "no title date"
         "no tags  block";
@@ -1185,22 +1185,6 @@ button.ledger-tag[aria-pressed="true"] {
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, var(--accent) 65%, transparent);
     text-underline-offset: 3px;
-}
-
-/* ledger.js's estimate of how long ago the block was, on its own line so
-   the column stays narrow. */
-.ledger-ago {
-    display: block;
-    opacity: 0.75;
-}
-
-/* Its line and width, held before ledger.js runs so the list does not jump;
-   19ch fits the widest note, "~100,000 blocks ago". */
-@media (scripting: enabled) {
-    .ledger-block {
-        min-height: 2lh;
-        min-width: 19ch;
-    }
 }
 
 /* ---- Bookshelf: CSS 3D books ----
@@ -2543,11 +2527,6 @@ article img.is-zoomable {
     .ledger-date,
     .ledger-block {
         text-align: left;
-    }
-
-    /* The block shares no column with the title here, so its width moves nothing. */
-    .ledger-block {
-        min-width: 0;
     }
 
     .hp-total-value {

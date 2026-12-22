@@ -830,7 +830,7 @@ fn render_ledger(tmpl: &str, posts: &[&Post]) -> String {
         }
         let block = p.block.map_or(String::new(), |h| {
             format!(
-                "\n                    <span class=\"ledger-block\" data-height=\"{h}\">block {}</span>",
+                "\n                    <span class=\"ledger-block\">block {}</span>",
                 group_thousands(h)
             )
         });
@@ -1036,7 +1036,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
         assert!(html.contains("data-tag=\"eclair\">eclair</span>"));
         assert!(html.contains("data-tag=\"OOM\">OOM</span>"));
         assert!(html.contains("ledger-status is-fixed\" data-tag=\"fixed\">fixed in v0.14.1"));
-        assert!(html.contains("data-height=\"969369\">block 969,369<"));
+        assert!(html.contains("<span class=\"ledger-block\">block 969,369<"));
     }
 
     #[test]

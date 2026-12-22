@@ -4,10 +4,6 @@
 // fuzzer: a few characters take a random bit flip, fewer each frame, until
 // the title settles back to itself. Not for readers who ask for less motion.
 //
-// Each post's block height gets an estimate of how many blocks ago it was,
-// with no request: the newest post's height and day set the pace, one block
-// per ten minutes since.
-//
 // The tags filter the list: a click on "eclair", "OOM" or "fixed" shows only
 // the posts that share it, and the address keeps it (?tag=eclair), so a
 // filtered list can be shared or reloaded.
@@ -15,7 +11,6 @@
 const FRAMES = 7;
 const FRAME_MS = 45;
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
-const BLOCK_MS = 10 * 60 * 1000;
 
 /** `text` with up to `flips` characters each flipped in one of their low six
  *  bits. Spaces, non-ASCII and any flip that would leave printable ASCII are
@@ -57,37 +52,6 @@ function flickerOnArrival(row) {
     title.addEventListener("focus", () => {
         if (title.matches(":focus-visible")) flicker();
     });
-}
-
-/** "~4,100" style: tens under a thousand blocks, hundreds above. */
-function roughly(blocks) {
-    const unit = blocks < 1000 ? 10 : 100;
-    return `~${(Math.round(blocks / unit) * unit).toLocaleString("en-US")}`;
-}
-
-function markBlocksAgo(rows) {
-    const dated = rows
-        .map((row) => ({
-            block: row.querySelector(".ledger-block[data-height]"),
-            day: row.querySelector(".ledger-date")?.getAttribute("datetime"),
-        }))
-        .filter(({ block, day }) => block && day);
-    if (dated.length === 0) return;
-
-    // Midday UTC of the post's day: the height is only known to the day.
-    const time = (day) => Date.parse(`${day}T12:00:00Z`);
-    const height = (block) => Number(block.dataset.height);
-    const newest = dated.reduce((a, b) => (height(b.block) > height(a.block) ? b : a));
-    const tip = height(newest.block) + (Date.now() - time(newest.day)) / BLOCK_MS;
-
-    for (const { block } of dated) {
-        const ago = tip - height(block);
-        if (ago < 1) continue;
-        const note = document.createElement("span");
-        note.className = "ledger-ago";
-        note.textContent = `${roughly(ago)} blocks ago`;
-        block.append(note);
-    }
 }
 
 // ---- Filter by tag ----
@@ -145,7 +109,6 @@ function filterBy(rows, tags, status) {
 
 const rows = [...document.querySelectorAll(".ledger-row")];
 rows.forEach(flickerOnArrival);
-markBlocksAgo(rows);
 
 const list = document.querySelector(".ledger");
 if (list) {
