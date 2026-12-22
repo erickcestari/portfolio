@@ -2,6 +2,7 @@ mod cache;
 mod catches;
 mod handler;
 mod honeypot;
+mod moon;
 mod request;
 mod response;
 mod server;

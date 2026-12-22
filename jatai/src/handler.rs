@@ -1,6 +1,10 @@
 use std::sync::Arc;
 
-use crate::{cache::FileCache, catches::Catches, Request, Response};
+use crate::{
+    cache::FileCache,
+    catches::{unix_now, Catches},
+    moon, Request, Response,
+};
 
 /// Live honeypot data for the `/honeypot` page. Not a file, so it is answered
 /// before the cache and never cached by the client.
@@ -8,6 +12,11 @@ pub const CATCHES_PATH: &str = "/honeypot.json";
 
 /// A trap's bait by its label's slug, for the `/honeypot` page to show.
 const BAIT_PREFIX: &str = "/honeypot/bait/";
+
+/// The home page as text, which terminal clients get for `/`. The site
+/// generator leaves `MOON` in it for tonight's.
+const TEXT_HOME: &str = "/index.txt";
+const MOON: &str = "{{moon}}";
 
 /// Shared by every connection, so the honeypot log sees all of them.
 pub struct StaticFileHandler {
@@ -62,6 +71,17 @@ impl StaticFileHandler {
                 false,
             )
             .with_cache_control("no-store");
+        }
+
+        if request.path == TEXT_HOME || (request.path == "/" && request.is_terminal) {
+            if let Some(page) = self.cache.get(TEXT_HOME) {
+                log(request, "200");
+                let text =
+                    String::from_utf8_lossy(&page.body).replace(MOON, &moon::draw(unix_now()));
+                // Not cached, as `/` is a different page to a browser.
+                return Response::ok(text.into_bytes(), page.content_type, false)
+                    .with_cache_control("no-store");
+            }
         }
 
         if let Some(cached) = self.cache.get(&request.path) {
@@ -128,6 +148,7 @@ mod tests {
         Request {
             path: path.to_string(),
             accepts_gzip,
+            is_terminal: false,
             peer: "203.0.113.7:54321".parse().unwrap(),
         }
     }
@@ -139,6 +160,37 @@ mod tests {
         assert_eq!(res.status, 200);
         assert_eq!(res.body, b"home");
         assert_eq!(res.content_type, "text/html");
+    }
+
+    #[test]
+    fn a_terminal_gets_the_home_page_as_text_under_tonights_moon() {
+        let files: &[(&str, &[u8])] = &[
+            ("index.html", b"<p>home"),
+            ("index.txt", b"{{moon}}\nhome"),
+            ("books.html", b"<p>books"),
+        ];
+        let (_dir, handler) = handler(files);
+        let curl = |path| Request {
+            is_terminal: true,
+            ..request(path, false)
+        };
+
+        let res = handler.handle(&curl("/"));
+        let text = String::from_utf8(res.body).unwrap();
+        assert_eq!(res.content_type, "text/plain; charset=utf-8");
+        assert_eq!(res.cache_control, Some("no-store"));
+        assert!(text.ends_with("\nhome") && !text.contains(MOON), "{text}");
+
+        assert_eq!(handler.handle(&request("/", false)).body, b"<p>home");
+        assert_eq!(handler.handle(&curl("/books")).body, b"<p>books");
+    }
+
+    #[test]
+    fn a_terminal_gets_the_html_home_page_when_there_is_no_text_one() {
+        let (_dir, handler) = handler(&[("index.html", b"<p>home")]);
+        let mut curl = request("/", false);
+        curl.is_terminal = true;
+        assert_eq!(handler.handle(&curl).body, b"<p>home");
     }
 
     #[test]

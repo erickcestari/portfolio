@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 mod highlight;
 mod imagesize;
 mod minify;
+mod plain;
 mod randomart;
 mod timeline;
 use highlight::Highlighter;
@@ -151,6 +152,10 @@ pub fn generate(root: &Path) -> Result<usize, String> {
     write(
         &static_dir.join("index.html"),
         render_ledger(&home_tmpl, &bare_posts),
+    )?;
+    write(
+        &static_dir.join("index.txt"),
+        plain::render_home(&home_tmpl, &bare_posts)?,
     )?;
     write(
         &static_dir.join("404.html"),
