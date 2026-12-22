@@ -1566,13 +1566,7 @@ button.ledger-tag[aria-pressed="true"] {
     font-size: var(--fs-xs);
     color: var(--muted);
     cursor: pointer;
-    opacity: 0.6;
-    transition: opacity var(--transition), color var(--transition);
-}
-
-.code:hover .copy,
-.copy:focus-visible {
-    opacity: 1;
+    transition: color var(--transition);
 }
 
 .copy::before,
@@ -2671,6 +2665,26 @@ article img.is-zoomable {
     /* Code reaches the screen's edge, where a rounded corner floats. */
     article pre {
         border-radius: 0;
+    }
+
+    /* Lines here run the full width, so the button gets a line of its own
+       above the code instead of the corner. */
+    .code {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .copy {
+        position: static;
+        order: -1;
+        height: var(--line);
+        margin-inline: calc(-1 * var(--bleed));
+        padding: 0 var(--bleed);
+        text-align: right;
+    }
+
+    .code:has(.copy) pre {
+        padding-top: 0;
     }
 
     footer {
