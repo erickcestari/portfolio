@@ -6,6 +6,9 @@ use crate::{cache::FileCache, catches::Catches, Request, Response};
 /// before the cache and never cached by the client.
 pub const CATCHES_PATH: &str = "/honeypot.json";
 
+/// A trap's bait by its label's slug, for the `/honeypot` page to show.
+const BAIT_PREFIX: &str = "/honeypot/bait/";
+
 /// Shared by every connection, so the honeypot log sees all of them.
 pub struct StaticFileHandler {
     cache: FileCache,
@@ -32,7 +35,19 @@ impl StaticFileHandler {
     }
 
     pub fn handle(&self, request: &Request) -> Response {
-        // Check the honeypot first: a matching path never reaches the cache.
+        // Before the traps, as some slugs would spring them, and never counted
+        // as a catch. Always plain text: the fake login pages must not render
+        // on the site's own pages.
+        if let Some(bait) = request
+            .path
+            .strip_prefix(BAIT_PREFIX)
+            .and_then(crate::honeypot::bait_by_slug)
+        {
+            log(request, "200");
+            return Response::ok(bait.body.into(), "text/plain", false);
+        }
+
+        // The honeypot comes before the cache: a matching path never reaches it.
         if let Some(bait) = crate::honeypot::bait_for(&request.path) {
             log(request, "honeypot");
             self.catches.record(bait.label, request.peer);
@@ -235,6 +250,30 @@ mod tests {
             "only the attack counts: {json}"
         );
         assert!(json.contains("\"from\":\"203.0.113.0/24\""));
+    }
+
+    #[test]
+    fn reading_the_bait_is_not_a_catch() {
+        let (_dir, handler) = handler(&[]);
+        let passwd = handler.handle(&request("/honeypot/bait/etc-passwd", false));
+        assert_eq!(passwd.status, 200);
+        assert!(passwd.body.starts_with(b"root:x:0:0:"));
+
+        // "phpinfo" alone would spring a trap, and its bait is HTML.
+        let phpinfo = handler.handle(&request("/honeypot/bait/phpinfo", false));
+        assert_eq!(phpinfo.content_type, "text/plain");
+
+        let json = String::from_utf8(handler.handle(&request(CATCHES_PATH, false)).body).unwrap();
+        assert!(!json.contains("\"at\":"), "{json}");
+    }
+
+    #[test]
+    fn an_unknown_bait_still_springs_the_traps() {
+        let (_dir, handler) = handler(&[]);
+        let res = handler.handle(&request("/honeypot/bait/../../etc/passwd", false));
+        assert!(res.body.starts_with(b"root:x:0:0:"));
+        let json = String::from_utf8(handler.handle(&request(CATCHES_PATH, false)).body).unwrap();
+        assert!(json.contains("\"/etc/passwd\":1"), "{json}");
     }
 
     #[test]

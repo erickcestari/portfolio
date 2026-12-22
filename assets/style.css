@@ -2012,6 +2012,56 @@ article .hp-table {
     white-space: nowrap;
 }
 
+.hp-hint {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.hp-trap {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.hp-trap:hover { color: var(--accent); }
+
+/* The fake file, as the terminal session that fetches it. */
+.hp-bait {
+    margin: auto;
+    width: min(60rem, calc(100vw - 2rem));
+    padding: var(--space-3) var(--space-4);
+    border: var(--border) solid var(--rule);
+    background: var(--bg);
+    color: var(--ink-2);
+}
+
+.hp-bait::backdrop {
+    background: color-mix(in oklab, var(--bg) 75%, transparent);
+}
+
+.hp-bait form {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+}
+
+article .hp-bait pre {
+    margin: 0;
+    padding: 0;
+    max-height: 70vh;
+    overflow: auto;
+    background: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .hp-bar-col {
     width: 45%;
 }
