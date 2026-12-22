@@ -108,7 +108,7 @@ The exploit needs no funded channel and no valid gossip. It only needs to comple
 
 In testing on a 2-core VM with 2 GB RAM and 2 GB swap, a single connection was enough to take the node down; a hundred simulated peers did it faster. The victim needs no open channel with the attacker, so the attack surface is every reachable node on the network.
 
-<div class="oom" data-toy="oom" hidden></div>
+<div class="toy" data-toy="oom" hidden></div>
 
 ## The Fix
 

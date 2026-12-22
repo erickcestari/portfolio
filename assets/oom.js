@@ -24,10 +24,10 @@ let killed = false;
 
 const screen = document.createElement("pre");
 const status = document.createElement("p");
-status.className = "oom-status";
+status.className = "toy-status";
 status.setAttribute("role", "status");
 const controls = document.createElement("div");
-controls.className = "oom-controls";
+controls.className = "toy-controls";
 
 function button(label, onClick) {
     const b = document.createElement("button");

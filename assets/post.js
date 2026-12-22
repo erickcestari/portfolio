@@ -205,6 +205,7 @@ for (const block of article.querySelectorAll(".post-cover, figure, .code, table"
 // ---- Toys: the few posts that hold one load it ----
 
 if (article.querySelector("[data-toy='oom']")) import("./oom.js");
+if (article.querySelector("[data-toy='bounce']")) import("./bounce.js");
 
 // ---- Figures: open full size when the column scales them down ----
 

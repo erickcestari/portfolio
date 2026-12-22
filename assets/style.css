@@ -1591,8 +1591,8 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--accent);
 }
 
-/* ---- Toys: small text-mode machines to poke at (oom.js) ---- */
-.oom {
+/* ---- Toys: small text-mode machines to poke at (oom.js, bounce.js) ---- */
+.toy {
     margin-bottom: var(--line);
     padding: calc(var(--line) / 2 - var(--border)) calc(2 * var(--cell));
     border: var(--border) solid var(--rule);
@@ -1600,11 +1600,11 @@ button.ledger-tag[aria-pressed="true"] {
 }
 
 /* `display` set below would otherwise beat the attribute. */
-.oom[hidden] {
+.toy[hidden] {
     display: none;
 }
 
-article .oom pre {
+article .toy pre {
     margin: 0;
     padding: 0;
     background: none;
@@ -1612,21 +1612,21 @@ article .oom pre {
     overflow-wrap: anywhere;
 }
 
-article .oom-status {
+article .toy-status {
     margin: 0;
     min-height: var(--line);
     color: var(--muted);
     hyphens: manual;
 }
 
-.oom-controls {
+.toy-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 0 calc(2 * var(--cell));
     margin-block: calc(var(--line) / 2);
 }
 
-.oom-controls button,
+.toy-controls button,
 .run-path button {
     padding: 0;
     border: none;
@@ -1636,17 +1636,17 @@ article .oom-status {
     cursor: pointer;
 }
 
-.oom-controls button::before,
+.toy-controls button::before,
 .run-path button::before { content: "["; color: var(--muted); }
-.oom-controls button::after,
+.toy-controls button::after,
 .run-path button::after  { content: "]"; color: var(--muted); }
 
-.oom-controls button:hover,
+.toy-controls button:hover,
 .run-path button:hover { color: var(--ink); }
 
 .run-path button { white-space: nowrap; }
 
-.oom-controls button:disabled {
+.toy-controls button:disabled {
     color: var(--muted);
     cursor: default;
 }
@@ -2745,7 +2745,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help, .oom {
+    .fortune, .keys-help, .toy {
         display: none;
     }
 
