@@ -1644,6 +1644,8 @@ article .oom-status {
 .oom-controls button:hover,
 .run-path button:hover { color: var(--ink); }
 
+.run-path button { white-space: nowrap; }
+
 .oom-controls button:disabled {
     color: var(--muted);
     cursor: default;

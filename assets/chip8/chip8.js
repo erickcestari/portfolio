@@ -38,7 +38,7 @@ const resetButton = document.getElementById("chip8-reset");
 const errorLine = document.getElementById("chip8-error");
 const legend = document.getElementById("chip8-legend");
 const pathLine = document.getElementById("run-path");
-const pathButton = pathLine.querySelector("button");
+const pathButton = document.getElementById("run-path-run");
 
 let wasm;
 const { bytes, steered } = generate(location.pathname);
@@ -164,14 +164,29 @@ romInput.addEventListener("change", async () => {
 });
 resetButton.addEventListener("click", () => boot(rom));
 
-// ---- The program the missing path seeds, and the way back from it.
+// ---- The program the missing path seeds: run it, keep it, or miss another page.
+
+// In the address, starts the path's program instead of Tetris.
+const RUN = "#run";
 
 function offerPath(tetris) {
     pathButton.addEventListener("click", () => {
         boot(rom === pathRom ? tetris : pathRom);
         canvas.scrollIntoView({ block: "nearest" });
     });
+    document.getElementById("run-path-another").addEventListener("click", () => {
+        const [id] = crypto.getRandomValues(new Uint32Array(1));
+        location.assign(`/${id.toString(16).padStart(8, "0")}${RUN}`);
+    });
+    document.getElementById("run-path-save").addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([pathRom.bytes]));
+        link.download = `${location.pathname.split(/[^\w-]+/).filter(Boolean).join("-") || "path"}.ch8`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
     pathLine.hidden = false;
+    if (location.hash === RUN) boot(pathRom);
 }
 
 // ---- Main loop: fixed 60 Hz frames whatever the display's refresh rate.
