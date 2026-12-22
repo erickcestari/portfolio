@@ -1,10 +1,11 @@
 //! What the honeypot has caught, published as `/honeypot.json` for the page at
 //! `/honeypot`.
 //!
-//! Two records, both bounded whatever scanners send:
+//! Two records and a game, all bounded whatever scanners send:
 //! - per-day counts per trap for the last `DAYS` days, optionally saved to a
 //!   file so they outlive restarts. The file is rewritten whole, never
 //!   appended to, so it holds at most `DAYS` lines per trap;
+//!   The file also holds the bots' Tetris game (see `tape.rs`), on one line;
 //! - the last `RECENT` catches with their network prefix, in memory only.
 //!
 //! The page gets the last `DAILY` days day by day and the whole history summed
@@ -24,13 +25,17 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use crate::tape::Tape;
+
 const RECENT: usize = 50;
 /// Days of history kept, the newest included.
 const DAYS: u64 = 365;
 /// Days published one by one; older ones only appear in their week's total.
 const DAILY: u64 = 30;
 const DAY: u64 = 86_400;
-/// A saved file is at most `DAYS` lines per trap, under 500 KB even with every
+/// Starts the saved file's line for the tape, where the others have a day.
+const TAPE: &str = "tape\t";
+/// A saved file is at most `DAYS` lines per trap and the tape, under 500 KB even with every
 /// count at `u64::MAX`. Anything bigger was not written by `save`, so it is
 /// ignored instead of read.
 const MAX_FILE: u64 = 1024 * 1024;
@@ -47,6 +52,7 @@ pub struct Catches {
 struct Inner {
     days: Days,
     recent: VecDeque<Catch>,
+    tape: Tape,
     unsaved: bool,
 }
 
@@ -59,29 +65,30 @@ struct Catch {
 impl Catches {
     /// Kept in memory only.
     pub fn new() -> Self {
-        Self::with(Days::new(), None)
+        Self::with(Days::new(), Tape::default(), None)
     }
 
     /// Starts from the counts saved in `file`, and `save` writes back to it. A
     /// missing, oversized or unreadable file starts the history empty.
     pub fn load(file: PathBuf) -> Self {
-        let days = match read_capped(&file) {
-            Ok(text) => parse(&text, day_of(unix_now())),
+        let (days, tape) = match read_capped(&file) {
+            Ok(text) => (parse(&text, day_of(unix_now())), parse_tape(&text)),
             Err(e) => {
                 if e.kind() != io::ErrorKind::NotFound {
                     eprintln!("honeypot: not loading {}: {e}", file.display());
                 }
-                Days::new()
+                (Days::new(), Tape::default())
             }
         };
-        Self::with(days, Some(file))
+        Self::with(days, tape, Some(file))
     }
 
-    fn with(days: Days, file: Option<PathBuf>) -> Self {
+    fn with(days: Days, tape: Tape, file: Option<PathBuf>) -> Self {
         Self {
             inner: Mutex::new(Inner {
                 days,
                 recent: VecDeque::with_capacity(RECENT),
+                tape,
                 unsaved: false,
             }),
             file,
@@ -110,6 +117,7 @@ impl Catches {
         {
             inner.days.pop_first();
         }
+        inner.tape.record(label);
         inner.unsaved = true;
 
         if inner.recent.len() == RECENT {
@@ -132,7 +140,7 @@ impl Catches {
                 return;
             }
             inner.unsaved = false;
-            to_lines(&inner.days)
+            format!("{}{TAPE}{}\n", to_lines(&inner.days), inner.tape.as_str())
         };
         if let Err(e) = replace(file, &text) {
             eprintln!("honeypot: could not save {}: {e}", file.display());
@@ -161,8 +169,9 @@ impl Catches {
             .collect();
 
         format!(
-            "{{\"days\":[{days}],\"weeks\":[{weeks}],\"recent\":[{}]}}",
-            recent.join(",")
+            "{{\"days\":[{days}],\"weeks\":[{weeks}],\"recent\":[{}],\"tape\":\"{}\"}}",
+            recent.join(","),
+            inner.tape.as_str()
         )
     }
 
@@ -247,6 +256,14 @@ fn parse(text: &str, today: u64) -> Days {
         add(days.entry(day).or_default(), label, count);
     }
     days
+}
+
+/// The saved tape, or a blank one if the file has none or it is damaged.
+fn parse_tape(text: &str) -> Tape {
+    text.lines()
+        .find_map(|line| line.strip_prefix(TAPE))
+        .and_then(Tape::parse)
+        .unwrap_or_default()
 }
 
 fn read_capped(path: &Path) -> io::Result<String> {
@@ -346,7 +363,7 @@ mod tests {
         assert_eq!(Catches::new().to_json(), EMPTY);
     }
 
-    const EMPTY: &str = "{\"days\":[],\"weeks\":[],\"recent\":[]}";
+    const EMPTY: &str = "{\"days\":[],\"weeks\":[],\"recent\":[],\"tape\":\"\"}";
 
     #[test]
     fn catches_are_counted_per_utc_day_and_trap() {
@@ -468,6 +485,7 @@ mod tests {
 
         let after = Catches::load(file);
         assert_eq!(after.lock().days, before.lock().days);
+        assert_eq!(after.lock().tape.as_str(), "445");
         assert!(after.lock().recent.is_empty());
     }
 
@@ -502,7 +520,7 @@ mod tests {
         catches.save();
 
         let text = fs::read_to_string(&file).unwrap();
-        assert_eq!(text.lines().count(), DAYS as usize * labels.len());
+        assert_eq!(text.lines().count(), DAYS as usize * labels.len() + 1);
     }
 
     #[test]
@@ -545,6 +563,13 @@ mod tests {
         assert_eq!(days.len(), 2);
         assert_eq!(days[&today], BTreeMap::from([(ENV, 5)]));
         assert_eq!(days[&first_day(today)], BTreeMap::from([(PASSWD, 3)]));
+    }
+
+    #[test]
+    fn a_file_without_a_tape_starts_a_new_game() {
+        assert_eq!(parse_tape(&format!("0\t{ENV}\t5\n")).as_str(), "");
+        assert_eq!(parse_tape("tape\t4<script>\n").as_str(), "");
+        assert_eq!(parse_tape("0\tx\t5\ntape\t47\n").as_str(), "47");
     }
 
     #[test]

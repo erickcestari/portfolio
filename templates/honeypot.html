@@ -59,6 +59,16 @@
                     <tbody id="hp-traps"></tbody>
                 </table>
 
+                <!-- bots.js plays it. -->
+                <section class="hp-bots" id="hp-bots" hidden>
+                    <h2 class="section-label">Bots play Tetris</h2>
+                    <p>Every request caught presses a key in this game. A bot after <code>.env</code> files rotates the
+                        piece, one after WordPress logins drops it. None of them know.</p>
+                    <canvas class="chip8-screen" id="hp-bots-screen" width="64" height="32" role="img"
+                        aria-label="A game of Tetris, played by the bots"></canvas>
+                    <p class="hp-hint" id="hp-bots-caption"></p>
+                </section>
+
                 <h2 class="section-label">Latest</h2>
                 <table class="hp-table hp-recent">
                     <thead><tr><th>when</th><th>from</th><th>trap</th></tr></thead>
@@ -332,13 +342,20 @@
         function load() {
             fetch("/honeypot.json", { cache: "no-store" })
                 .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-                .then(data => { latest = data; render(); })
+                .then(data => {
+                    latest = data;
+                    render();
+                    const bots = document.getElementById("hp-bots");
+                    bots.catches = data;
+                    bots.dispatchEvent(new Event("catches"));
+                })
                 .catch(() => { statusLine.textContent = "Couldn't load the log."; });
         }
 
         load();
         setInterval(() => { if (!document.hidden && !bait.open) load(); }, 30000);
     </script>
+    <script type="module" src="/bots.js"></script>
 </body>
 
 </html>

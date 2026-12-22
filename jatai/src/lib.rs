@@ -6,6 +6,7 @@ mod moon;
 mod request;
 mod response;
 mod server;
+mod tape;
 mod tls;
 
 pub use cache::FileCache;

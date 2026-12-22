@@ -1,12 +1,12 @@
-// Plays Tetris, or a ROM the visitor loads, on the 404 page through the emuchip-8 WebAssembly module (chip8-wasm/): timing,
-// input and drawing live here, emulation lives in Rust.
+// Plays Tetris, or a ROM the visitor loads, on the 404 page: timing and input live here, the
+// machine and its screen in machine.js.
 
 import { generate } from "./generate.js";
+import { fetchBytes, openMachine, TETRIS_URL } from "./machine.js";
 
 const FRAME_MS = 1000 / 60;
 // Frames of debt to catch up after a stall before dropping the rest.
 const MAX_CATCH_UP = 4;
-const ROM_URL = "/chip8/tetris.ch8";
 
 // [CHIP-8 key, KeyboardEvent.code, label]: the COSMAC VIP keypad, row by row, laid over the
 // same block of a QWERTY keyboard.
@@ -40,16 +40,11 @@ const legend = document.getElementById("chip8-legend");
 const pathLine = document.getElementById("run-path");
 const pathButton = document.getElementById("run-path-run");
 
-let wasm;
+let machine;
 const { bytes, steered } = generate(location.pathname);
 const pathRom = { name: location.pathname, bytes, keys: steered ? STEER_KEYS : undefined };
 let rom = null; // { name, bytes, keys } of the ROM on screen, kept for reset
 let running = false;
-
-function wasmError() {
-    const bytes = new Uint8Array(wasm.memory.buffer, wasm.error_ptr(), wasm.error_len());
-    return new TextDecoder().decode(bytes);
-}
 
 function halt(message) {
     running = false;
@@ -57,12 +52,9 @@ function halt(message) {
 }
 
 function boot(next) {
-    // Views over wasm memory go stale when it grows, so take them right after each call.
-    const ptr = wasm.rom_buffer(next.bytes.length);
-    new Uint8Array(wasm.memory.buffer, ptr, next.bytes.length).set(next.bytes);
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    if (!wasm.load(seed)) {
-        halt(`${next.name}: ${wasmError()}`);
+    if (!machine.boot(next.bytes, seed)) {
+        halt(`${next.name}: ${machine.error()}`);
         return;
     }
     rom = next;
@@ -74,42 +66,13 @@ function boot(next) {
     running = true;
 }
 
-// ---- Display: lit pixels in the canvas's CSS color, dark ones transparent over its background.
-
-const ctx = canvas.getContext("2d");
-let image;
-let pixels;
-let lit = 0;
-
-function sizeDisplay() {
-    canvas.width = wasm.display_width();
-    canvas.height = wasm.display_height();
-    image = ctx.createImageData(canvas.width, canvas.height);
-    pixels = new Uint32Array(image.data.buffer);
-}
-
-function readLitColor() {
-    const [r, g, b] = getComputedStyle(canvas).color.match(/\d+/g).map(Number);
-    lit = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; // RGBA bytes, little-endian
-}
-
-function draw() {
-    const display = new Uint8Array(wasm.memory.buffer, wasm.display_ptr(), pixels.length);
-    for (let i = 0; i < pixels.length; i++) pixels[i] = display[i] ? lit : 0;
-    ctx.putImageData(image, 0, 0);
-}
-
-readLitColor();
-new MutationObserver(readLitColor).observe(document.documentElement, { attributeFilter: ["data-theme"] });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readLitColor);
-
 // ---- Input: physical keys and the on-screen keypad share one press path.
 
 const keyByCode = new Map(KEYPAD.map(([key, code]) => [code, key]));
 const buttonByKey = new Map();
 
 function press(key, down) {
-    if (wasm) wasm.set_key(key, down ? 1 : 0);
+    machine?.press(key, down);
     buttonByKey.get(key).classList.toggle("chip8-down", down);
 }
 
@@ -199,27 +162,17 @@ function frame(now) {
         behind = Math.min(behind + now - last, MAX_CATCH_UP * FRAME_MS);
         while (running && behind >= FRAME_MS) {
             behind -= FRAME_MS;
-            if (!wasm.step_frame()) halt(`${rom.name} halted: ${wasmError()}`);
+            if (!machine.step()) halt(`${rom.name} halted: ${machine.error()}`);
         }
-        draw();
+        machine.draw();
     }
     last = now;
     requestAnimationFrame(frame);
 }
 
-async function fetchBytes(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
-}
-
 try {
-    const [{ instance }, tetris] = await Promise.all([
-        WebAssembly.instantiateStreaming(fetch("/chip8/chip8.wasm")),
-        fetchBytes(ROM_URL),
-    ]);
-    wasm = instance.exports;
-    sizeDisplay();
+    let tetris;
+    [machine, tetris] = await Promise.all([openMachine(canvas), fetchBytes(TETRIS_URL)]);
     const bundled = { name: "Tetris", bytes: tetris, keys: TETRIS_KEYS };
     boot(bundled);
     if (!running) throw new Error(errorLine.textContent);
