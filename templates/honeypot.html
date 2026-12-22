@@ -46,17 +46,28 @@
                     <ul class="hp-legend" id="hp-legend"></ul>
                     <div class="hp-plot">
                         <div class="hp-grid" id="hp-grid"></div>
-                        <div class="hp-columns" id="hp-columns"></div>
+                        <div class="hp-columns" id="hp-columns" role="group" aria-label="Requests over time, arrow keys to move"></div>
                     </div>
                     <div class="hp-dates" id="hp-dates"></div>
                     <div class="hp-tip" id="hp-tip" hidden></div>
                 </figure>
 
                 <h2 class="section-label">What they wanted</h2>
+                <p class="hp-hint">Pick a trap to see the fake file it serves.</p>
                 <table class="hp-table hp-traps">
                     <thead><tr><th>trap</th><th class="hp-bar-col">share</th><th>requests</th></tr></thead>
                     <tbody id="hp-traps"></tbody>
                 </table>
+
+                <!-- bots.js plays it. -->
+                <section class="hp-bots" id="hp-bots" hidden>
+                    <h2 class="section-label">Bots play Tetris</h2>
+                    <p>Every request caught presses a key in this game. A bot after <code>.env</code> files rotates the
+                        piece, one after WordPress logins drops it.</p>
+                    <canvas class="chip8-screen" id="hp-bots-screen" width="64" height="32" role="img"
+                        aria-label="A game of Tetris, played by the bots"></canvas>
+                    <p class="hp-hint" id="hp-bots-caption"></p>
+                </section>
 
                 <h2 class="section-label">Latest</h2>
                 <table class="hp-table hp-recent">
@@ -64,6 +75,10 @@
                     <tbody id="hp-recent"></tbody>
                 </table>
             </div>
+            <dialog class="hp-bait" id="hp-bait" aria-label="What the bot got">
+                <form method="dialog"><button class="copy-inline">close</button></form>
+                <pre id="hp-bait-text" tabindex="0"></pre>
+            </dialog>
             <p class="hp-status" id="hp-status" role="status">The log needs JavaScript.</p>
         </article>
     </main>
@@ -202,11 +217,15 @@
             }
             document.getElementById("hp-grid").replaceChildren(...ticks);
 
+            // One Tab stop for the whole chart: the arrows move it (see below). The
+            // columns are rebuilt, so one in focus gets its focus back.
             const columns = document.getElementById("hp-columns");
+            const focused = [...columns.children].indexOf(document.activeElement);
             columns.classList.toggle("is-dense", periods.length > 31);
             columns.replaceChildren(...periods.map(period => {
                 const column = el("div", "hp-column");
-                column.tabIndex = 0;
+                column.tabIndex = -1;
+                column.setAttribute("role", "img");
                 column.setAttribute("aria-label", [`${range.name(period.start)}: ${number.format(period.total)} requests`,
                     ...series.map(s => `${s.label} ${number.format(s.count(period))}`)].join(", "));
                 for (const s of series) {
@@ -223,12 +242,54 @@
                 column.addEventListener("blur", () => { tip.hidden = true; });
                 return column;
             }));
+            const stop = columns.children[focused] ?? columns.lastElementChild;
+            stop.tabIndex = 0;
+            if (focused !== -1) stop.focus({ preventScroll: true });
 
             const middle = periods[Math.floor((periods.length - 1) / 2)];
             document.getElementById("hp-dates").replaceChildren(
                 el("span", "", dayLabel(periods[0].start)), el("span", "", dayLabel(middle.start)),
                 el("span", "", range.now));
         }
+
+        document.getElementById("hp-columns").addEventListener("keydown", event => {
+            const all = [...event.currentTarget.children];
+            const at = all.indexOf(document.activeElement);
+            const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: all.length - 1 }[event.key];
+            if (at === -1 || to === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+            event.preventDefault();
+            if (!all[to]) return;
+            all[at].tabIndex = -1;
+            all[to].tabIndex = 0;
+            all[to].focus();
+        });
+
+        // A trap's name opens its bait as the terminal session that would fetch it.
+        // The slug is honeypot.rs's `label_slug`.
+        const bait = document.getElementById("hp-bait");
+        const slug = label => label.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("-");
+
+        function trapButton(label) {
+            const button = el("button", "hp-trap", label);
+            button.type = "button";
+            button.addEventListener("click", async () => {
+                const path = `/honeypot/bait/${slug(label)}`;
+                const text = document.getElementById("hp-bait-text");
+                text.textContent = `$ curl ${location.host}${path}\n`;
+                bait.showModal();
+                text.focus();
+                try {
+                    const response = await fetch(path);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    text.append(await response.text());
+                } catch (e) {
+                    text.append(`curl: ${e.message}`);
+                }
+            });
+            return button;
+        }
+        // A click on the backdrop lands on the dialog itself.
+        bait.addEventListener("click", event => { if (event.target === bait) bait.close(); });
 
         function render() {
             const shown = periods(range === RANGES.days ? latest.days : latest.weeks);
@@ -250,13 +311,17 @@
             renderChart(shown, ranked);
 
             const max = Math.max(1, ...ranked.map(([, count]) => count));
-            document.getElementById("hp-traps").replaceChildren(...ranked.map(([label, count]) => {
+            // The rows are rebuilt, so a trap in focus gets its focus back.
+            const traps = document.getElementById("hp-traps");
+            const focused = traps.contains(document.activeElement) ? document.activeElement.textContent : null;
+            traps.replaceChildren(...ranked.map(([label, count]) => {
                 const bar = el("span", "hp-bar");
                 bar.style.width = `${(100 * count) / max}%`;
-                const tr = row([label, bar, number.format(count)]);
+                const tr = row([trapButton(label), bar, number.format(count)]);
                 tr.title = `${number.format(count)} requests, ${Math.round((100 * count) / total)}% of all`;
                 return tr;
             }));
+            [...traps.querySelectorAll(".hp-trap")].find(b => b.textContent === focused)?.focus({ preventScroll: true });
             document.getElementById("hp-recent").replaceChildren(
                 ...latest.recent.map(c => row([ago(c.at), c.from, c.label])));
 
@@ -277,13 +342,20 @@
         function load() {
             fetch("/honeypot.json", { cache: "no-store" })
                 .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-                .then(data => { latest = data; render(); })
+                .then(data => {
+                    latest = data;
+                    render();
+                    const bots = document.getElementById("hp-bots");
+                    bots.catches = data;
+                    bots.dispatchEvent(new Event("catches"));
+                })
                 .catch(() => { statusLine.textContent = "Couldn't load the log."; });
         }
 
         load();
-        setInterval(() => { if (!document.hidden) load(); }, 30000);
+        setInterval(() => { if (!document.hidden && !bait.open) load(); }, 30000);
     </script>
+    <script type="module" src="/bots.js"></script>
 </body>
 
 </html>

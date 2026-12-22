@@ -27,7 +27,12 @@
 </span>error code: -5
 error message:
 Block not found</pre>
+        <p class="block-note" hidden></p>
         <p class="did-you-mean" hidden>did you mean <a href="/"></a>?</p>
+        <p class="run-path" id="run-path" hidden>this path seeds a CHIP-8 program:
+            <button type="button" id="run-path-run">run it</button>
+            <button type="button" id="run-path-another">another</button>
+            <button type="button" id="run-path-save">save .ch8</button></p>
         <!-- What not-found.js may suggest: the main pages here, every post from blog-gen. -->
         <template class="known-pages">
             <a href="/">home</a>
@@ -40,6 +45,7 @@ Block not found</pre>
             <canvas class="chip8-screen" id="chip8-screen" width="64" height="32" role="img"
                 aria-label="CHIP-8 display running Tetris"></canvas>
             <div class="chip8-keypad" id="chip8-keypad"></div>
+            <p class="chip8-legend" id="chip8-legend"></p>
             <div class="chip8-controls">
                 <label class="chip8-button">Load ROM<input type="file" id="chip8-rom" accept=".ch8,.c8,.rom"></label>
                 <button class="chip8-button" type="button" id="chip8-reset">Reset</button>

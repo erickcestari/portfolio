@@ -42,7 +42,7 @@
     --link:         var(--accent);
     --rule:         light-dark(oklch(85.8% 0.021 81.8), oklch(28.8% 0.010 80.7));   /* D/φ^4 */
     --rule-soft:    light-dark(oklch(89.9% 0.019 83.1), oklch(24.6% 0.008 84.6));   /* D/φ^5 */
-    --code-bg:      var(--bg-2);
+    --code-bg:      light-dark(oklch(91.5% 0.019 82.8), oklch(23.5% 0.008 78.2));
     --tag-bg:       var(--bg-2);
     /* "fixed" in the ledger: the accent ("open") turned by the golden angle. */
     --ok:           light-dark(oklch(50% 0.085 205), oklch(76% 0.100 205));
@@ -197,6 +197,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
+    html::before { animation: none !important; }   /* the twinkling stars */
 }
 
 body {
@@ -231,9 +232,34 @@ body::before {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    opacity: var(--scene-stars);
+    opacity: calc(var(--scene-stars) * var(--star-fade, 1));
     background-size: 100% 100%;
     background-repeat: no-repeat;
+}
+
+/* A "." or "'" behind the text reads as punctuation, so the stars keep to the
+   margins, clear of a post's floating contents too. */
+@media (min-width: 52rem) {
+    :root {
+        --clear-left:  calc(50% - var(--measure) / 2 - var(--gutter));
+        --clear-right: calc(50% + var(--measure) / 2 + var(--gutter));
+    }
+
+    html::before,
+    body::before {
+        mask-image: linear-gradient(to right, #000 var(--clear-left), transparent 0 var(--clear-right), #000 0);
+    }
+}
+
+@media (min-width: 80em) {
+    :root:has(.toc) {
+        --clear-right: calc(50% + var(--measure) / 2 + var(--space-5) + var(--measure) / 2.618 + var(--gutter));
+    }
+}
+
+/* With no margins to keep to, they fade instead. */
+@media (max-width: 51.99rem) {
+    :root { --star-fade: 0.35; }
 }
 
 /* A handful of brighter "*" and "+", breathing out of phase with nothing else. */
@@ -250,8 +276,8 @@ body::before {
 }
 
 @keyframes twinkle {
-    from { opacity: calc(var(--scene-stars) * 0.45); }
-    to   { opacity: var(--scene-stars); }
+    from { opacity: calc(var(--scene-stars) * var(--star-fade, 1) * 0.45); }
+    to   { opacity: calc(var(--scene-stars) * var(--star-fade, 1)); }
 }
 
 /* ---- Paper ----
@@ -768,12 +794,16 @@ article code {
     hyphens: manual;
     background: var(--code-bg);
     color: var(--ink-2);
-    padding: 0.1em 0.4em;
-    border-radius: var(--radius);
+    /* The tint reaches past the text by shadow, not padding, which pushed the
+       next comma or bracket a cell away. */
+    padding: 0.1em 0;
+    box-shadow: 0 0 0 0.12em var(--code-bg);
+    border-radius: var(--radius-sm);
 }
 
 article pre code {
     background: none;
+    box-shadow: none;
     padding: 0;
     border-radius: 0;
     font-size: inherit;
@@ -1015,8 +1045,8 @@ sup.footnote-reference a {
 
 .ledger-row {
     display: grid;
-    /* 15 cells hold "~100,000 blocks ago" at the smaller size. */
-    grid-template-columns: calc(3 * var(--cell)) 1fr calc(15 * var(--cell));
+    /* 12 cells hold "block 1,000,000" at the smaller size. */
+    grid-template-columns: calc(3 * var(--cell)) 1fr calc(12 * var(--cell));
     grid-template-areas:
         "no title date"
         "no tags  block";
@@ -1157,31 +1187,17 @@ button.ledger-tag[aria-pressed="true"] {
     text-underline-offset: 3px;
 }
 
-/* ledger.js's estimate of how long ago the block was, on its own line so
-   the column stays narrow. */
-.ledger-ago {
-    display: block;
-    opacity: 0.75;
-}
-
-/* Its line and width, held before ledger.js runs so the list does not jump;
-   19ch fits the widest note, "~100,000 blocks ago". */
-@media (scripting: enabled) {
-    .ledger-block {
-        min-height: 2lh;
-        min-width: 19ch;
-    }
-}
-
 /* ---- Bookshelf: CSS 3D books ----
    Each book is a box turned in space: the cover image is the front face,
    a back face + left spine are painted in the per-book --color. Set --color
-   (and optionally --cover-bg) inline per book; geometry is shared. */
+   (and optionally --cover-bg) inline per book. Every book is --h tall and as
+   wide as its cover, from the img's width and height; --slot fits the widest. */
 .shelf {
+    --slot: 160px;
     list-style: none;
     margin-left: 0;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--slot), 1fr));
     gap: var(--space-5);
     padding: var(--space-4) 0;
     perspective: 1600px;
@@ -1190,16 +1206,14 @@ button.ledger-tag[aria-pressed="true"] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: var(--w, 128px);
+    width: var(--slot);
     text-align: center;
 }
 .book {
-    --w: 128px;
     --h: 192px;
     --d: 26px;                    /* book thickness */
     --color: #555;               /* spine + back cover */
     position: relative;
-    width: var(--w);
     height: var(--h);
     transform-style: preserve-3d;
     transform: rotateY(26deg);
@@ -1213,9 +1227,8 @@ button.ledger-tag[aria-pressed="true"] {
 .book__cover {
     position: relative;
     display: block;
-    width: var(--w);
+    width: auto;
     height: var(--h);
-    object-fit: cover;
     background: var(--color);     /* shown if the image is missing/transparent */
     transform: translateZ(calc(var(--d) / 2));
     border: 2px solid var(--rule);
@@ -1228,7 +1241,7 @@ button.ledger-tag[aria-pressed="true"] {
     position: absolute;
     top: 0;
     left: 0;
-    width: var(--w);
+    width: 100%;
     height: var(--h);
     background: var(--color);
     transform: translateZ(calc(var(--d) / -2));
@@ -1552,13 +1565,7 @@ button.ledger-tag[aria-pressed="true"] {
     font-size: var(--fs-xs);
     color: var(--muted);
     cursor: pointer;
-    opacity: 0.6;
-    transition: opacity var(--transition), color var(--transition);
-}
-
-.code:hover .copy,
-.copy:focus-visible {
-    opacity: 1;
+    transition: color var(--transition);
 }
 
 .copy::before,
@@ -1584,12 +1591,73 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--accent);
 }
 
+/* ---- Toys: small text-mode machines to poke at (oom.js, bounce.js) ---- */
+.toy {
+    margin-bottom: var(--line);
+    padding: calc(var(--line) / 2 - var(--border)) calc(2 * var(--cell));
+    border: var(--border) solid var(--rule);
+    font-family: var(--mono);
+}
+
+/* `display` set below would otherwise beat the attribute. */
+.toy[hidden] {
+    display: none;
+}
+
+article .toy pre {
+    margin: 0;
+    padding: 0;
+    background: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+article .toy-status {
+    margin: 0;
+    min-height: var(--line);
+    color: var(--muted);
+    hyphens: manual;
+}
+
+.toy-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(2 * var(--cell));
+    margin-block: calc(var(--line) / 2);
+}
+
+.toy-controls button,
+.run-path button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.toy-controls button::before,
+.run-path button::before { content: "["; color: var(--muted); }
+.toy-controls button::after,
+.run-path button::after  { content: "]"; color: var(--muted); }
+
+.toy-controls button:hover,
+.run-path button:hover { color: var(--ink); }
+
+.run-path button { white-space: nowrap; }
+
+.toy-controls button:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
 /* ---- CHIP-8 on the 404 page: keypad beside the screen, ROM controls below ---- */
 .chip8 {
     display: grid;
     grid-template-columns: 15rem 1fr;
     grid-template-areas:
         "keypad screen"
+        "legend legend"
         "controls controls";
     gap: 1.25rem;
     align-items: start;
@@ -1625,6 +1693,12 @@ button.ledger-tag[aria-pressed="true"] {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+}
+
+.chip8-legend {
+    grid-area: legend;
+    font-size: var(--fs-xs);
+    color: var(--muted);
 }
 
 .chip8-controls {
@@ -1702,6 +1776,7 @@ button.ledger-tag[aria-pressed="true"] {
     font-family: var(--mono);
     font-size: var(--fs-base);
     color: var(--hl-invalid);
+    overflow-wrap: anywhere;   /* it may name a long path */
 }
 
 /* ---- Honeypot page: live catches from /honeypot.json ---- */
@@ -1902,7 +1977,6 @@ article .hp-legend li {
 .hp-column:hover,
 .hp-column:focus-visible {
     background: var(--rule-soft);
-    outline: none;
 }
 
 /* Stacked bottom-up; each segment's transparent bottom border is the 2px gap. */
@@ -1989,6 +2063,60 @@ article .hp-table {
 .hp-recent td:first-child,
 .hp-traps td:last-child {
     white-space: nowrap;
+}
+
+.hp-hint {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+}
+
+.hp-bots .chip8-screen {
+    margin-block: var(--line) calc(var(--line) / 2);
+}
+
+.hp-trap {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.hp-trap:hover { color: var(--accent); }
+
+/* The fake file, as the terminal session that fetches it. */
+.hp-bait {
+    margin: auto;
+    width: min(60rem, calc(100vw - 2rem));
+    padding: var(--space-3) var(--space-4);
+    border: var(--border) solid var(--rule);
+    background: var(--bg);
+    color: var(--ink-2);
+}
+
+.hp-bait::backdrop {
+    background: color-mix(in oklab, var(--bg) 75%, transparent);
+}
+
+.hp-bait form {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+}
+
+article .hp-bait pre {
+    margin: 0;
+    padding: 0;
+    max-height: 70vh;
+    overflow: auto;
+    background: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .hp-bar-col {
@@ -2419,14 +2547,18 @@ article img.is-zoomable {
 }
 
 /* ---- 404: the guess at the page meant (not-found.js) ---- */
-.did-you-mean {
+.did-you-mean,
+.block-note,
+.run-path {
     margin: -0.75rem 0 1.5rem;
     font-family: var(--mono);
     font-size: var(--fs-base);
     color: var(--muted);
 }
 
-.did-you-mean::before {
+.did-you-mean::before,
+.block-note::before,
+.run-path::before {
     content: "# ";
 }
 
@@ -2508,11 +2640,6 @@ article img.is-zoomable {
         text-align: left;
     }
 
-    /* The block shares no column with the title here, so its width moves nothing. */
-    .ledger-block {
-        min-width: 0;
-    }
-
     .hp-total-value {
         font-size: var(--fs-2xl);
     }
@@ -2530,6 +2657,7 @@ article img.is-zoomable {
         grid-template-columns: 1fr;
         grid-template-areas:
             "screen"
+            "legend"
             "keypad"
             "controls";
     }
@@ -2543,6 +2671,26 @@ article img.is-zoomable {
     /* Code reaches the screen's edge, where a rounded corner floats. */
     article pre {
         border-radius: 0;
+    }
+
+    /* Lines here run the full width, so the button gets a line of its own
+       above the code instead of the corner. */
+    .code {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .copy {
+        position: static;
+        order: -1;
+        height: var(--line);
+        margin-inline: calc(-1 * var(--bleed));
+        padding: 0 var(--bleed);
+        text-align: right;
+    }
+
+    .code:has(.copy) pre {
+        padding-top: 0;
     }
 
     footer {
@@ -2601,7 +2749,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help {
+    .fortune, .keys-help, .toy {
         display: none;
     }
 

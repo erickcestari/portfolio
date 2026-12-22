@@ -33,6 +33,8 @@ By spinning up nodes and opening channels, the attacker floods the network with 
 
 ![Bounce amplification: the attacker crafts an onion message that loops between two victims, causing them to rate-limit each other](./bounce_amplification.png)
 
+<div class="toy" data-toy="bounce" hidden></div>
+
 ## Mitigation
 
 Simply limiting the maximum number of onion hops does not fix the issue on its own, as the attacker just needs more entry points to achieve the same congestion. However, it does help by raising the cost of an attack, which is the same approach Tor adopted to mitigate similar flooding. It works best when combined with other mitigations. After reviewing several proposals, here are the four I believe best address this issue:

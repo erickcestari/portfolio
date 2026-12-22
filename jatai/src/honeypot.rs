@@ -83,6 +83,25 @@ pub fn labels() -> impl Iterator<Item = &'static str> {
     TRAPS.iter().map(|trap| trap.bait.label)
 }
 
+/// The bait of the trap whose label slugs to `slug`, for readers of the
+/// `/honeypot` page who want to see what a scanner was given.
+pub fn bait_by_slug(slug: &str) -> Option<Bait> {
+    TRAPS
+        .iter()
+        .map(|trap| trap.bait)
+        .find(|bait| label_slug(bait.label) == slug)
+}
+
+/// ".env files" -> "env-files". templates/honeypot.html builds the same slug.
+fn label_slug(label: &str) -> String {
+    label
+        .to_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 fn normalise(path: &str) -> String {
     crate::request::fully_decode(path)
         .replace('\\', "/")
@@ -1208,6 +1227,17 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn every_bait_is_found_by_its_own_slug() {
+        for trap in TRAPS {
+            let found = bait_by_slug(&label_slug(trap.bait.label)).unwrap();
+            assert_eq!(found.label, trap.bait.label, "two labels share a slug");
+        }
+        assert_eq!(label_slug("/etc/passwd"), "etc-passwd");
+        assert_eq!(label_slug("phpinfo()"), "phpinfo");
+        assert!(bait_by_slug("").is_none());
     }
 
     #[test]

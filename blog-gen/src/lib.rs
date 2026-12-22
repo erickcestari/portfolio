@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 mod highlight;
 mod imagesize;
 mod minify;
+mod plain;
 mod randomart;
 mod timeline;
 use highlight::Highlighter;
@@ -151,6 +152,10 @@ pub fn generate(root: &Path) -> Result<usize, String> {
     write(
         &static_dir.join("index.html"),
         render_ledger(&home_tmpl, &bare_posts),
+    )?;
+    write(
+        &static_dir.join("index.txt"),
+        plain::render_home(&home_tmpl, &bare_posts)?,
     )?;
     write(
         &static_dir.join("404.html"),
@@ -830,7 +835,7 @@ fn render_ledger(tmpl: &str, posts: &[&Post]) -> String {
         }
         let block = p.block.map_or(String::new(), |h| {
             format!(
-                "\n                    <span class=\"ledger-block\" data-height=\"{h}\">block {}</span>",
+                "\n                    <span class=\"ledger-block\">block {}</span>",
                 group_thousands(h)
             )
         });
@@ -852,13 +857,17 @@ fn render_ledger(tmpl: &str, posts: &[&Post]) -> String {
     tmpl.replace("{{items}}", &rows)
 }
 
-/// The 404 page, given every post as a link for its "did you mean" guess.
+/// The 404 page, given every post as a link for its "did you mean" guess, with
+/// its block's height for a visitor who asks for that block.
 fn render_not_found(tmpl: &str, posts: &[&Post]) -> String {
     let links: String = posts
         .iter()
         .map(|p| {
+            let block = p
+                .block
+                .map_or(String::new(), |h| format!(" data-block=\"{h}\""));
             format!(
-                "<a href=\"/blog/{}/\">{}</a>\n",
+                "<a href=\"/blog/{}/\"{block}>{}</a>\n",
                 p.slug,
                 escape_html(&p.title)
             )
@@ -1036,7 +1045,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
         assert!(html.contains("data-tag=\"eclair\">eclair</span>"));
         assert!(html.contains("data-tag=\"OOM\">OOM</span>"));
         assert!(html.contains("ledger-status is-fixed\" data-tag=\"fixed\">fixed in v0.14.1"));
-        assert!(html.contains("data-height=\"969369\">block 969,369<"));
+        assert!(html.contains("<span class=\"ledger-block\">block 969,369<"));
     }
 
     #[test]
@@ -1102,7 +1111,9 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
         let mut p = post(FINDING).unwrap();
         p.slug = "eclair-oom".into();
         let html = render_not_found("<template>{{known_posts}}</template>", &[&p]);
-        assert!(html.contains("<a href=\"/blog/eclair-oom/\">Crashing a &lt;node&gt;</a>"));
+        assert!(html.contains(
+            "<a href=\"/blog/eclair-oom/\" data-block=\"969369\">Crashing a &lt;node&gt;</a>"
+        ));
     }
 
     #[test]

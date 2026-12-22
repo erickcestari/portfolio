@@ -1,13 +1,66 @@
 // The 404 page: the missing path's SHA-256 as the block bitcoin-cli failed to
-// find, and a guess at the page the visitor meant.
+// find, and a guess at the page the visitor meant. A path that is itself a
+// block hash is looked up instead, and a few are found (blocks.js).
+
+import { BLOCKS } from "./blocks.js";
+
+const pages = [...document.querySelector(".known-pages").content.querySelectorAll("a")];
 
 // ---- The block asked for ----
 
-// crypto.subtle needs a secure context; elsewhere the zero hash stays.
-if (crypto.subtle) {
+const hash = document.querySelector(".cli-hash");
+const asked = location.pathname.slice(1).toLowerCase();
+
+/** The difficulty `bits` stands for, computed and rounded as Bitcoin Core does. */
+function difficulty(bits) {
+    const exact = (0xffff / (bits & 0xffffff)) * 256 ** (29 - (bits >>> 24));
+    return Number(exact.toPrecision(16));
+}
+
+/** `block` as getblock prints it, less what changes as the chain grows
+ *  (confirmations, nextblockhash) and the long list of transactions. */
+function getblock(id, block) {
+    const hex = (n) => n.toString(16).padStart(8, "0");
+    return JSON.stringify({
+        hash: id,
+        height: block.height,
+        version: block.version,
+        versionHex: hex(block.version),
+        merkleroot: block.merkleroot,
+        time: block.time,
+        mediantime: block.mediantime,
+        nonce: block.nonce,
+        bits: hex(block.bits),
+        difficulty: difficulty(block.bits),
+        nTx: block.nTx,
+        previousblockhash: block.previousblockhash ?? undefined, // genesis has none
+        strippedsize: (block.weight - block.size) / 3,
+        size: block.size,
+        weight: block.weight,
+    }, null, 2);
+}
+
+function showBlock(id, block) {
+    hash.textContent = id;
+    // The command stays; the error after it becomes the answer.
+    const cli = document.querySelector(".cli");
+    cli.replaceChildren(cli.firstElementChild, getblock(id, block));
+
+    const note = document.querySelector(".block-note");
+    const post = pages.find((page) => page.dataset.block === String(block.height));
+    if (post) note.append("the block that dates ", post.cloneNode(true));
+    else note.append("The Times 03/Jan/2009 Chancellor on brink of second bailout for banks");
+    note.hidden = false;
+}
+
+if (Object.hasOwn(BLOCKS, asked)) {
+    showBlock(asked, BLOCKS[asked]);
+} else if (/^[0-9a-f]{64}$/.test(asked)) {
+    hash.textContent = asked;
+} else if (crypto.subtle) {
+    // Missing outside a secure context, where the zero hash stays.
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.pathname));
-    document.querySelector(".cli-hash").textContent =
-        [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    hash.textContent = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---- Did you mean ----
@@ -40,7 +93,6 @@ function closeness(asked, page) {
     return a.reduce((sum, w) => sum + near(w), 0) / Math.max(a.length, p.length);
 }
 
-const pages = [...document.querySelector(".known-pages").content.querySelectorAll("a")];
 const best = pages
     .map((page) => ({ page, score: closeness(location.pathname, page.getAttribute("href")) }))
     .reduce((a, b) => (b.score > a.score ? b : a), { page: null, score: 0 });

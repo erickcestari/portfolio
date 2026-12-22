@@ -3,6 +3,8 @@ use std::net::SocketAddr;
 pub struct Request {
     pub path: String,
     pub accepts_gzip: bool,
+    /// The client prints what it gets to a terminal, like curl.
+    pub is_terminal: bool,
     /// Where the request came from. Carried on the request rather than read
     /// back off the socket so every protocol reports the same thing, and so
     /// the value survives into the log line and any future rate limiting.
@@ -12,32 +14,46 @@ pub struct Request {
 impl Request {
     pub fn parse_h1(buf: &str, peer: SocketAddr) -> Option<Self> {
         let mut lines = buf.lines();
-        let path = url_decode(lines.next()?.split_whitespace().nth(1)?);
-        let accepts_gzip = lines.any(|line| {
-            line.to_lowercase().starts_with("accept-encoding:")
-                && line.to_lowercase().contains("gzip")
-        });
+        let target = lines.next()?.split_whitespace().nth(1)?;
+        // Cut before decoding: an encoded "%3F" belongs to the path.
+        let path = url_decode(target.split('?').next()?);
+        let (mut accepts_gzip, mut is_terminal) = (false, false);
+        for (name, value) in lines.filter_map(|line| line.split_once(':')) {
+            match name.to_ascii_lowercase().as_str() {
+                "accept-encoding" => accepts_gzip |= allows_gzip(value),
+                "user-agent" => is_terminal = prints_to_terminal(value.trim()),
+                _ => {}
+            }
+        }
         Some(Self {
             path,
             accepts_gzip,
+            is_terminal,
             peer,
         })
     }
 
     pub fn from_h2<T>(req: &http::Request<T>, peer: SocketAddr) -> Self {
         let path = url_decode(req.uri().path());
-        let accepts_gzip = req
-            .headers()
-            .get("accept-encoding")
-            .and_then(|v| v.to_str().ok())
-            .map(|v| v.to_lowercase().contains("gzip"))
-            .unwrap_or(false);
+        let header = |name| req.headers().get(name).and_then(|v| v.to_str().ok());
         Self {
             path,
-            accepts_gzip,
+            accepts_gzip: header("accept-encoding").is_some_and(allows_gzip),
+            is_terminal: header("user-agent").is_some_and(prints_to_terminal),
             peer,
         }
     }
+}
+
+fn allows_gzip(accept_encoding: &str) -> bool {
+    accept_encoding.to_lowercase().contains("gzip")
+}
+
+/// Not Wget, which saves the page to a file.
+fn prints_to_terminal(user_agent: &str) -> bool {
+    ["curl/", "HTTPie/"]
+        .iter()
+        .any(|client| user_agent.starts_with(client))
 }
 
 /// Percent-decode until the result stops changing.
@@ -149,6 +165,25 @@ mod tests {
     }
 
     #[test]
+    fn terminal_clients_are_told_by_their_user_agent() {
+        let agent = |ua: &str| {
+            let h1 = h1(&format!("GET / HTTP/1.1\r\nuser-agent: {ua}\r\n\r\n")).unwrap();
+            let h2 = http::Request::builder()
+                .uri("/")
+                .header("user-agent", ua)
+                .body(())
+                .unwrap();
+            let h2 = Request::from_h2(&h2, peer());
+            assert_eq!(h1.is_terminal, h2.is_terminal, "{ua}");
+            h1.is_terminal
+        };
+        assert!(agent("curl/8.11.0"));
+        assert!(agent("HTTPie/3.2.4"));
+        assert!(!agent("Wget/1.25.0"));
+        assert!(!agent("Mozilla/5.0 (X11; Linux x86_64) curl/8"));
+    }
+
+    #[test]
     fn decodes_percent_escapes_in_path() {
         assert_eq!(h1("GET /a%20b HTTP/1.1\r\n\r\n").unwrap().path, "/a b");
         assert_eq!(h1("GET /%2e%2e/x HTTP/1.1\r\n\r\n").unwrap().path, "/../x");
@@ -208,6 +243,16 @@ mod tests {
     fn falls_back_to_raw_input_on_invalid_utf8() {
         // %ff is not valid UTF-8 on its own, so the original text is kept.
         assert_eq!(h1("GET /%ff HTTP/1.1\r\n\r\n").unwrap().path, "/%ff");
+    }
+
+    #[test]
+    fn h1_request_uses_path_without_query() {
+        assert_eq!(
+            h1("GET /blog/?tag=eclair HTTP/1.1\r\n\r\n").unwrap().path,
+            "/blog/"
+        );
+        assert_eq!(h1("GET /?a=1?b=2 HTTP/1.1\r\n\r\n").unwrap().path, "/");
+        assert_eq!(h1("GET /a%3Fb HTTP/1.1\r\n\r\n").unwrap().path, "/a?b");
     }
 
     #[test]

@@ -1,5 +1,6 @@
 // The sky's script. It draws tonight's moon in ASCII, and on every page load
-// casts a new sky: a varying number of stars anywhere, and whichever of the
+// casts a new sky: a varying number of stars in the margins (the stylesheet
+// masks the column), or a few faint ones on phones, and whichever of the
 // moon (or sun) and the two constellations are out somewhere in the side
 // margins, clear of the text, of each other and of anything fixed there.
 // Without it, the stylesheet's fixed sky stays.
@@ -101,6 +102,10 @@ const FIGURES = {
 // How many stars a load gets, inclusive.
 const BRIGHT_STARS = [4, 10];
 const DIM_STARS = [18, 48];
+// Below this the page has no margins, so the stars sit behind the text: fewer
+// of them, and only "+", as a "." or "'" there reads as punctuation.
+const MARGINS = "(min-width: 52rem)";
+const NARROW_STARS = 7;
 const CLEAR = 24; // px kept between a figure and anything else
 const TRIES = 80;
 // Where the stylesheet shows the figures at all.
@@ -161,6 +166,8 @@ const dimStar = (random) => {
     return [glyph, size, 0.25 + random() * 0.25];
 };
 
+const narrowStar = (random) => ["+", 9, 0.35 + random() * 0.25];
+
 /** An SVG layer of `count` stars at % positions, kept off the figures so a
  *  stray star never blurs a constellation's shape. */
 function starLayer(random, count, star, figures) {
@@ -207,8 +214,11 @@ if (typeof document !== "undefined") {
     const scatter = () => {
         const random = generator(seed);
         const figures = matchMedia(WIDE).matches ? placeFigures(random, out, root.style) : [];
-        root.style.setProperty("--stars-bright", starLayer(random, brightCount, brightStar, figures));
-        root.style.setProperty("--stars-dim", starLayer(random, dimCount, dimStar, figures));
+        const [bright, dim] = matchMedia(MARGINS).matches
+            ? [starLayer(random, brightCount, brightStar, figures), starLayer(random, dimCount, dimStar, figures)]
+            : ["none", starLayer(random, NARROW_STARS, narrowStar, figures)];
+        root.style.setProperty("--stars-bright", bright);
+        root.style.setProperty("--stars-dim", dim);
         root.dataset.sky = "scattered";
     };
     scatter();

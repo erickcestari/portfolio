@@ -2,8 +2,8 @@
 // contents from anywhere in the post; an offer to continue where the reader
 // left off; heading links that copy themselves; the contents entry for the
 // section named in the URL, marked as current; a [copy] button on each code
-// block; blocks kept on the baseline grid; and figures that open full size
-// when scaled down.
+// block; blocks kept on the baseline grid; a post's toy, if it has one; and
+// figures that open full size when scaled down.
 
 import { copyButton } from "./copy.js";
 
@@ -46,6 +46,12 @@ function show(dialog) {
 
 const bar = document.querySelector(".read-progress");
 const CELLS = 20;
+// Phones have no margin for the bar, so it lies over the text there: it drops
+// the gauge, and shows only while the reader scrolls up.
+const OVER_TEXT = matchMedia("(max-width: 600px)");
+const JITTER = 4; // px of scroll too small to be a change of direction
+let lastY = scrollY;
+let goingUp = false;
 
 /** How far through the article the reader is, 0 to 1. */
 function progress() {
@@ -65,8 +71,13 @@ const drawProgress = () => {
     const filled = Math.round(done * CELLS);
     const percent = String(Math.round(done * 100)).padStart(3);
     const hint = toc ? "  [toc]" : "";
-    bar.textContent = `[${"#".repeat(filled)}${"-".repeat(CELLS - filled)}] ${percent}%${hint}`;
-    bar.classList.toggle("is-reading", scrollY > 0);
+    const gauge = `[${"#".repeat(filled)}${"-".repeat(CELLS - filled)}] `;
+    bar.textContent = `${OVER_TEXT.matches ? "" : gauge}${percent}%${hint}`;
+    if (Math.abs(scrollY - lastY) > JITTER) {
+        goingUp = scrollY < lastY;
+        lastY = scrollY;
+    }
+    bar.classList.toggle("is-reading", scrollY > 0 && (goingUp || !OVER_TEXT.matches));
     remember(done);
 };
 addEventListener("scroll", () => {
@@ -190,6 +201,11 @@ const snap = new ResizeObserver((entries) => {
     }
 });
 for (const block of article.querySelectorAll(".post-cover, figure, .code, table")) snap.observe(block);
+
+// ---- Toys: the few posts that hold one load it ----
+
+if (article.querySelector("[data-toy='oom']")) import("./oom.js");
+if (article.querySelector("[data-toy='bounce']")) import("./bounce.js");
 
 // ---- Figures: open full size when the column scales them down ----
 
