@@ -12,7 +12,9 @@ pub struct Request {
 impl Request {
     pub fn parse_h1(buf: &str, peer: SocketAddr) -> Option<Self> {
         let mut lines = buf.lines();
-        let path = url_decode(lines.next()?.split_whitespace().nth(1)?);
+        let target = lines.next()?.split_whitespace().nth(1)?;
+        // Cut before decoding: an encoded "%3F" belongs to the path.
+        let path = url_decode(target.split('?').next()?);
         let accepts_gzip = lines.any(|line| {
             line.to_lowercase().starts_with("accept-encoding:")
                 && line.to_lowercase().contains("gzip")
@@ -208,6 +210,16 @@ mod tests {
     fn falls_back_to_raw_input_on_invalid_utf8() {
         // %ff is not valid UTF-8 on its own, so the original text is kept.
         assert_eq!(h1("GET /%ff HTTP/1.1\r\n\r\n").unwrap().path, "/%ff");
+    }
+
+    #[test]
+    fn h1_request_uses_path_without_query() {
+        assert_eq!(
+            h1("GET /blog/?tag=eclair HTTP/1.1\r\n\r\n").unwrap().path,
+            "/blog/"
+        );
+        assert_eq!(h1("GET /?a=1?b=2 HTTP/1.1\r\n\r\n").unwrap().path, "/");
+        assert_eq!(h1("GET /a%3Fb HTTP/1.1\r\n\r\n").unwrap().path, "/a?b");
     }
 
     #[test]
