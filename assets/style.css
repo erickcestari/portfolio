@@ -231,9 +231,34 @@ body::before {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    opacity: var(--scene-stars);
+    opacity: calc(var(--scene-stars) * var(--star-fade, 1));
     background-size: 100% 100%;
     background-repeat: no-repeat;
+}
+
+/* A "." or "'" behind the text reads as punctuation, so the stars keep to the
+   margins, clear of a post's floating contents too. */
+@media (min-width: 52rem) {
+    :root {
+        --clear-left:  calc(50% - var(--measure) / 2 - var(--gutter));
+        --clear-right: calc(50% + var(--measure) / 2 + var(--gutter));
+    }
+
+    html::before,
+    body::before {
+        mask-image: linear-gradient(to right, #000 var(--clear-left), transparent 0 var(--clear-right), #000 0);
+    }
+}
+
+@media (min-width: 80em) {
+    :root:has(.toc) {
+        --clear-right: calc(50% + var(--measure) / 2 + var(--space-5) + var(--measure) / 2.618 + var(--gutter));
+    }
+}
+
+/* With no margins to keep to, they fade instead. */
+@media (max-width: 51.99rem) {
+    :root { --star-fade: 0.35; }
 }
 
 /* A handful of brighter "*" and "+", breathing out of phase with nothing else. */
@@ -250,8 +275,8 @@ body::before {
 }
 
 @keyframes twinkle {
-    from { opacity: calc(var(--scene-stars) * 0.45); }
-    to   { opacity: var(--scene-stars); }
+    from { opacity: calc(var(--scene-stars) * var(--star-fade, 1) * 0.45); }
+    to   { opacity: calc(var(--scene-stars) * var(--star-fade, 1)); }
 }
 
 /* ---- Paper ----
