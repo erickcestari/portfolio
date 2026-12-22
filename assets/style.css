@@ -1781,6 +1781,7 @@ article .oom-status {
     font-family: var(--mono);
     font-size: var(--fs-base);
     color: var(--hl-invalid);
+    overflow-wrap: anywhere;   /* it may name a long path */
 }
 
 /* ---- Honeypot page: live catches from /honeypot.json ---- */
@@ -2548,14 +2549,16 @@ article img.is-zoomable {
 }
 
 /* ---- 404: the guess at the page meant (not-found.js) ---- */
-.did-you-mean {
+.did-you-mean,
+.run-path {
     margin: -0.75rem 0 1.5rem;
     font-family: var(--mono);
     font-size: var(--fs-base);
     color: var(--muted);
 }
 
-.did-you-mean::before {
+.did-you-mean::before,
+.run-path::before {
     content: "# ";
 }
 

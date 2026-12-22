@@ -1,6 +1,8 @@
 // Plays Tetris, or a ROM the visitor loads, on the 404 page through the emuchip-8 WebAssembly module (chip8-wasm/): timing,
 // input and drawing live here, emulation lives in Rust.
 
+import { generate } from "./generate.js";
+
 const FRAME_MS = 1000 / 60;
 // Frames of debt to catch up after a stall before dropping the rest.
 const MAX_CATCH_UP = 4;
@@ -15,10 +17,18 @@ const KEYPAD = [
     [0xA, "KeyZ", "Z"], [0x0, "KeyX", "X"], [0xB, "KeyC", "C"], [0xF, "KeyV", "V"],
 ];
 
-// The arrow keys as the bundled Tetris reads the keypad: rotate, left, right, drop. Other ROMs
-// use other keys, so the arrows and the legend stand only while Tetris is loaded.
-const TETRIS = "Tetris";
-const TETRIS_ARROWS = new Map([["ArrowUp", 0x4], ["ArrowLeft", 0x5], ["ArrowRight", 0x6], ["ArrowDown", 0x7]]);
+// How a ROM is played: the legend to show, and the keypad keys the arrows stand for. ROMs read
+// the keypad each their own way, so one the visitor loads has none.
+const arrows = (up, left, down, right) =>
+    new Map([["ArrowUp", up], ["ArrowLeft", left], ["ArrowDown", down], ["ArrowRight", right]]);
+const TETRIS_KEYS = {
+    legend: "Q rotate, W left, E right, A drop, or the arrow keys",
+    arrows: arrows(0x4, 0x5, 0x7, 0x6),
+};
+const STEER_KEYS = {
+    legend: "one of these is yours: steer with W, A, S and D, or the arrow keys",
+    arrows: arrows(0x5, 0x7, 0x8, 0x9),
+};
 
 const container = document.getElementById("chip8");
 const canvas = document.getElementById("chip8-screen");
@@ -27,9 +37,13 @@ const romInput = document.getElementById("chip8-rom");
 const resetButton = document.getElementById("chip8-reset");
 const errorLine = document.getElementById("chip8-error");
 const legend = document.getElementById("chip8-legend");
+const pathLine = document.getElementById("run-path");
+const pathButton = pathLine.querySelector("button");
 
 let wasm;
-let rom = null; // { name, bytes } of the ROM on screen, kept for reset
+const { bytes, steered } = generate(location.pathname);
+const pathRom = { name: location.pathname, bytes, keys: steered ? STEER_KEYS : undefined };
+let rom = null; // { name, bytes, keys } of the ROM on screen, kept for reset
 let running = false;
 
 function wasmError() {
@@ -52,7 +66,9 @@ function boot(next) {
         return;
     }
     rom = next;
-    legend.hidden = rom.name !== TETRIS;
+    legend.hidden = !rom.keys;
+    legend.textContent = rom.keys?.legend ?? "";
+    pathButton.textContent = rom === pathRom ? "back to Tetris" : "run it";
     errorLine.textContent = "";
     behind = 0;
     running = true;
@@ -123,7 +139,7 @@ for (const [key, , label] of KEYPAD) {
     keypad.append(button);
 }
 
-const keyFor = (code) => keyByCode.get(code) ?? (rom?.name === TETRIS ? TETRIS_ARROWS.get(code) : undefined);
+const keyFor = (code) => keyByCode.get(code) ?? rom?.keys?.arrows.get(code);
 
 addEventListener("keydown", (e) => {
     const key = keyFor(e.code);
@@ -147,6 +163,16 @@ romInput.addEventListener("change", async () => {
     if (file) boot({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
 });
 resetButton.addEventListener("click", () => boot(rom));
+
+// ---- The program the missing path seeds, and the way back from it.
+
+function offerPath(tetris) {
+    pathButton.addEventListener("click", () => {
+        boot(rom === pathRom ? tetris : pathRom);
+        canvas.scrollIntoView({ block: "nearest" });
+    });
+    pathLine.hidden = false;
+}
 
 // ---- Main loop: fixed 60 Hz frames whatever the display's refresh rate.
 
@@ -179,10 +205,12 @@ try {
     ]);
     wasm = instance.exports;
     sizeDisplay();
-    boot({ name: TETRIS, bytes: tetris });
+    const bundled = { name: "Tetris", bytes: tetris, keys: TETRIS_KEYS };
+    boot(bundled);
     if (!running) throw new Error(errorLine.textContent);
 
     container.hidden = false;
+    offerPath(bundled);
     requestAnimationFrame(frame);
 } catch (e) {
     console.error(`CHIP-8 did not start: ${e.message}`);
