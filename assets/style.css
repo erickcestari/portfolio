@@ -1598,6 +1598,64 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--accent);
 }
 
+/* ---- Toys: small text-mode machines to poke at (oom.js) ---- */
+.oom {
+    margin-bottom: var(--line);
+    padding: calc(var(--line) / 2 - var(--border)) calc(2 * var(--cell));
+    border: var(--border) solid var(--rule);
+    font-family: var(--mono);
+}
+
+/* `display` set below would otherwise beat the attribute. */
+.oom[hidden] {
+    display: none;
+}
+
+article .oom pre {
+    margin: 0;
+    padding: 0;
+    background: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+article .oom-status {
+    margin: 0;
+    min-height: var(--line);
+    color: var(--muted);
+    hyphens: manual;
+}
+
+.oom-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(2 * var(--cell));
+    margin-block: calc(var(--line) / 2);
+}
+
+.oom-controls button,
+.run-path button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.oom-controls button::before,
+.run-path button::before { content: "["; color: var(--muted); }
+.oom-controls button::after,
+.run-path button::after  { content: "]"; color: var(--muted); }
+
+.oom-controls button:hover,
+.run-path button:hover { color: var(--ink); }
+
+.oom-controls button:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
 /* ---- CHIP-8 on the 404 page: keypad beside the screen, ROM controls below ---- */
 .chip8 {
     display: grid;
@@ -2668,7 +2726,7 @@ article img.is-zoomable {
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
     .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help {
+    .fortune, .keys-help, .oom {
         display: none;
     }
 

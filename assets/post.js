@@ -2,8 +2,8 @@
 // contents from anywhere in the post; an offer to continue where the reader
 // left off; heading links that copy themselves; the contents entry for the
 // section named in the URL, marked as current; a [copy] button on each code
-// block; blocks kept on the baseline grid; and figures that open full size
-// when scaled down.
+// block; blocks kept on the baseline grid; a post's toy, if it has one; and
+// figures that open full size when scaled down.
 
 import { copyButton } from "./copy.js";
 
@@ -190,6 +190,10 @@ const snap = new ResizeObserver((entries) => {
     }
 });
 for (const block of article.querySelectorAll(".post-cover, figure, .code, table")) snap.observe(block);
+
+// ---- Toys: the few posts that hold one load it ----
+
+if (article.querySelector("[data-toy='oom']")) import("./oom.js");
 
 // ---- Figures: open full size when the column scales them down ----
 
