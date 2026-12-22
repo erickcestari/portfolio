@@ -15,12 +15,18 @@ const KEYPAD = [
     [0xA, "KeyZ", "Z"], [0x0, "KeyX", "X"], [0xB, "KeyC", "C"], [0xF, "KeyV", "V"],
 ];
 
+// The arrow keys as the bundled Tetris reads the keypad: rotate, left, right, drop. Other ROMs
+// use other keys, so the arrows and the legend stand only while Tetris is loaded.
+const TETRIS = "Tetris";
+const TETRIS_ARROWS = new Map([["ArrowUp", 0x4], ["ArrowLeft", 0x5], ["ArrowRight", 0x6], ["ArrowDown", 0x7]]);
+
 const container = document.getElementById("chip8");
 const canvas = document.getElementById("chip8-screen");
 const keypad = document.getElementById("chip8-keypad");
 const romInput = document.getElementById("chip8-rom");
 const resetButton = document.getElementById("chip8-reset");
 const errorLine = document.getElementById("chip8-error");
+const legend = document.getElementById("chip8-legend");
 
 let wasm;
 let rom = null; // { name, bytes } of the ROM on screen, kept for reset
@@ -46,6 +52,7 @@ function boot(next) {
         return;
     }
     rom = next;
+    legend.hidden = rom.name !== TETRIS;
     errorLine.textContent = "";
     behind = 0;
     running = true;
@@ -102,19 +109,31 @@ for (const [key, , label] of KEYPAD) {
     });
     button.addEventListener("pointerup", () => press(key, false));
     button.addEventListener("pointercancel", () => press(key, false));
+    // Focused by Tab, the button is held for as long as Enter or Space is.
+    button.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        press(key, true);
+    });
+    button.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") press(key, false);
+    });
+    button.addEventListener("blur", () => press(key, false));
     buttonByKey.set(key, button);
     keypad.append(button);
 }
 
+const keyFor = (code) => keyByCode.get(code) ?? (rom?.name === TETRIS ? TETRIS_ARROWS.get(code) : undefined);
+
 addEventListener("keydown", (e) => {
-    const key = keyByCode.get(e.code);
+    const key = keyFor(e.code);
     // Leave shortcuts such as Ctrl+R alone, and the keys themselves if the game never started.
     if (key === undefined || !running || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     press(key, true);
 });
 addEventListener("keyup", (e) => {
-    const key = keyByCode.get(e.code);
+    const key = keyFor(e.code);
     if (key !== undefined) press(key, false);
 });
 // A key released while the page is in the background never sends keyup.
@@ -160,7 +179,7 @@ try {
     ]);
     wasm = instance.exports;
     sizeDisplay();
-    boot({ name: "Tetris", bytes: tetris });
+    boot({ name: TETRIS, bytes: tetris });
     if (!running) throw new Error(errorLine.textContent);
 
     container.hidden = false;

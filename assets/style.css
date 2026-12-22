@@ -1615,6 +1615,7 @@ button.ledger-tag[aria-pressed="true"] {
     grid-template-columns: 15rem 1fr;
     grid-template-areas:
         "keypad screen"
+        "legend legend"
         "controls controls";
     gap: 1.25rem;
     align-items: start;
@@ -1650,6 +1651,12 @@ button.ledger-tag[aria-pressed="true"] {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+}
+
+.chip8-legend {
+    grid-area: legend;
+    font-size: var(--fs-xs);
+    color: var(--muted);
 }
 
 .chip8-controls {
@@ -2555,6 +2562,7 @@ article img.is-zoomable {
         grid-template-columns: 1fr;
         grid-template-areas:
             "screen"
+            "legend"
             "keypad"
             "controls";
     }
