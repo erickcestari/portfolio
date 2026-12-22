@@ -2,7 +2,7 @@
 //
 // Titles flicker under the pointer, or keyboard focus, like an input under a
 // fuzzer: a few characters take a random bit flip, fewer each frame, until
-// the title settles back to itself.
+// the title settles back to itself. Not for readers who ask for less motion.
 //
 // Each post's block height gets an estimate of how many blocks ago it was,
 // with no request: the newest post's height and day set the pace, one block
@@ -14,6 +14,7 @@
 
 const FRAMES = 7;
 const FRAME_MS = 45;
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const BLOCK_MS = 10 * 60 * 1000;
 
 /** `text` with up to `flips` characters each flipped in one of their low six
@@ -39,7 +40,7 @@ function flickerOnArrival(row) {
     const original = text.data;
     let timer = 0;
     const flicker = () => {
-        if (timer) return;
+        if (timer || STILL.matches) return;
         let frame = 0;
         timer = setInterval(() => {
             frame++;
