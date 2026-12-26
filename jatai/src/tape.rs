@@ -5,7 +5,7 @@
 
 /// Bounds what is saved and sent, whatever scanners do. A full tape is wound
 /// back, and the bots start again on an empty board.
-const LENGTH: usize = 1000;
+const LENGTH: usize = 5000;
 
 /// The keys as the bundled Tetris reads them on the CHIP-8 keypad, each with
 /// the traps that press it.
