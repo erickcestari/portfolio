@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Live log of the honeypot built into this site's web server.">
+    <meta name="description" content="Requests from bots caught by the honeypot on my website.">
     <meta name="author" content="Erick Cestari">
     <link rel="canonical" href="https://erickcestari.dev/honeypot">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="Honeypot - Erick Cestari">
-    <meta property="og:description" content="Live log of the honeypot built into this site's web server.">
+    <meta property="og:description" content="Requests from bots caught by the honeypot on my website.">
     <meta property="og:url" content="https://erickcestari.dev/honeypot">
-    <meta property="og:image" content="https://erickcestari.dev/profile.webp">
+    <meta property="og:image" content="https://erickcestari.dev/bitcoin-eye-card.png">
+    <meta name="twitter:card" content="summary_large_image">
 
     <title>honeypot - erickcestari.dev</title>
 
@@ -27,11 +28,11 @@
 
     <main id="main-content">
         <article>
+            <div class="post-cover"><img src="/bitcoin-eye.webp" alt="" width="800" height="494" fetchpriority="high" decoding="async"></div>
             <h1>Honeypot</h1>
-            <p>I built a honeypot into this site's web server. When a bot requests something like
-                <code>/.env</code> or <code>/etc/passwd</code>, it gets a fake file with made-up credentials. Below is
-                what it caught.</p>
-
+            <p>This site has a honeypot. Many bots scan websites looking for files like <code>/.env</code> and
+                <code>/etc/passwd</code>, so I give them fake ones with fake credentials. This page shows the requests
+                it caught.</p>
 
             <div class="hp" id="hp" hidden>
                 <div class="hp-range" id="hp-range" role="group" aria-label="Range">
@@ -52,25 +53,14 @@
                     <div class="hp-tip" id="hp-tip" hidden></div>
                 </figure>
 
-                <h2 class="section-label">What they wanted</h2>
-                <p class="hp-hint">Pick a trap to see the fake file it serves.</p>
+                <h2 class="section-label">Traps</h2>
+                <p class="hp-hint">Click on a trap to see the fake file the bot gets.</p>
                 <table class="hp-table hp-traps">
                     <thead><tr><th>trap</th><th class="hp-bar-col">share</th><th>requests</th></tr></thead>
                     <tbody id="hp-traps"></tbody>
                 </table>
 
-                <!-- bots.js plays it. -->
-                <section class="hp-bots" id="hp-bots" hidden>
-                    <h2 class="section-label">Bots play Tetris</h2>
-                    <p>Every request caught presses a key in this game. A bot after <code>.env</code> files rotates the
-                        piece, one after WordPress logins drops it.</p>
-                    <canvas class="chip8-screen" id="hp-bots-screen" width="64" height="32" role="img"
-                        aria-label="A game of Tetris, played by the bots"></canvas>
-                    <p class="hp-hint" id="hp-bots-caption"></p>
-                    <button type="button" class="copy-inline" id="hp-bots-replay" hidden>play from the start</button>
-                </section>
-
-                <h2 class="section-label">Latest</h2>
+                <h2 class="section-label">Latest requests</h2>
                 <table class="hp-table hp-recent">
                     <thead><tr><th>when</th><th>from</th><th>trap</th></tr></thead>
                     <tbody id="hp-recent"></tbody>
@@ -80,7 +70,7 @@
                 <form method="dialog"><button class="copy-inline">close</button></form>
                 <pre id="hp-bait-text" tabindex="0"></pre>
             </dialog>
-            <p class="hp-status" id="hp-status" role="status">The log needs JavaScript.</p>
+            <p class="hp-status" id="hp-status" role="status">You need JavaScript to see the requests.</p>
         </article>
     </main>
 
@@ -346,17 +336,13 @@
                 .then(data => {
                     latest = data;
                     render();
-                    const bots = document.getElementById("hp-bots");
-                    bots.catches = data;
-                    bots.dispatchEvent(new Event("catches"));
                 })
-                .catch(() => { statusLine.textContent = "Couldn't load the log."; });
+                .catch(() => { statusLine.textContent = "Couldn't load the requests."; });
         }
 
         load();
         setInterval(() => { if (!document.hidden && !bait.open) load(); }, 30000);
     </script>
-    <script type="module" src="/bots.js"></script>
 </body>
 
 </html>

@@ -2,29 +2,29 @@
 title: Crashing a Lightning node with a flood of pings
 date: 2026-08-25
 block: 964066
-description: Core Lightning answered every ping and gossip query even when the peer refused to read the replies. One connection could grow the outgoing queue until the node ran out of memory. Here's the OOM, and the backpressure fix that closed it.
+description: Core Lightning answered every ping and gossip query even when the peer refused to read the replies. One connection could grow the outgoing queue until the node ran out of memory. Fixed in v25.09.
 slug: ping-flood-oom
 target: Core Lightning
 bug: OOM
 status: fixed in v25.09
 ---
 
-I found a critical DoS vulnerability in [Core Lightning (CLN)](https://github.com/ElementsProject/lightning) while writing my own BOLT8 implementation. If I flood the node with `ping` messages asking for the largest possible `pong` and then never read the TCP buffer, the node keeps queueing the `pong` messages until it runs out of memory and gets OOM-killed.
+I found a critical DoS vulnerability in [Core Lightning (CLN)](https://github.com/ElementsProject/lightning) while writing my own BOLT 8 implementation. If I flood the node with `ping` messages asking for the largest possible `pong` and never read the replies from the socket, the node keeps queueing `pong` messages until it runs out of memory and gets OOM-killed.
 
-## Background
+## How CLN talks to its peers
 
-Every Lightning node speaks an encrypted peer-to-peer protocol defined in [BOLT 8](https://github.com/lightning/bolts/blob/master/08-transport.md): messages are framed and encrypted with the [Noise protocol](https://noiseprotocol.org/noise.html), and each frame is at most 65,535 bytes. In [Core Lightning (CLN)](https://github.com/ElementsProject/lightning) this transport lives in a dedicated daemon, `connectd`, which multiplexes one TCP connection per peer and shuffles messages between the peer and the per-channel subdaemons.
+Lightning nodes talk to each other over an encrypted protocol defined in [BOLT 8](https://github.com/lightning/bolts/blob/master/08-transport.md). Messages are framed and encrypted with the [Noise protocol](https://noiseprotocol.org/noise.html), and each frame has at most 65,535 bytes. In [CLN](https://github.com/ElementsProject/lightning), a separate daemon called `connectd` takes care of this. It keeps one TCP connection per peer and passes messages between the peer and the subdaemons, which each handle a channel.
 
-Most messages are just forwarded: `connectd` decrypts them and hands them to the subdaemon that owns that channel. But a few never reach a subdaemon at all. `connectd` builds the reply itself, right there on the connection, and sends it back. Those are the ones I'll call locally handled:
+`connectd` decrypts most messages and just forwards them to the subdaemon that owns the channel. A few of them it answers by itself, without involving any subdaemon. I'll call those locally handled messages:
 
-- **`ping`** ([BOLT 1](https://github.com/lightning/bolts/blob/master/01-messaging.md)). A `ping` carries a `num_pong_bytes` field. The receiver must reply with a `pong` message padded to exactly that many bytes, up to a maximum of 65,531. It is a liveness probe, and the reply is generated entirely by the receiver.
-- **`query_channel_range`** ([BOLT 7](https://github.com/lightning/bolts/blob/master/07-routing-gossip.md)). A gossip query asking "give me the channels in this block range." The receiver builds and streams back a reply covering `first_blocknum` through `first_blocknum + number_of_blocks`. (`query_short_channel_ids` is handled the same way, though a 65,535-byte frame caps how much you can ask for in one request.)
+- **`ping`** ([BOLT 1](https://github.com/lightning/bolts/blob/master/01-messaging.md)): used to check if the other side is alive. It has a `num_pong_bytes` field, and the receiver must reply with a `pong` padded to exactly that many bytes, up to 65,531.
+- **`query_channel_range`** ([BOLT 7](https://github.com/lightning/bolts/blob/master/07-routing-gossip.md)): a gossip query that asks for the channels in a range of blocks. The receiver sends back a reply covering `first_blocknum` through `first_blocknum + number_of_blocks`. `query_short_channel_ids` is handled the same way, but the 65,535-byte frame limits how much you can ask for in one request.
 
-Both are handled inside `connectd`, and in both the *sender* picks how large the *reply* is.
+In both cases, the *sender* chooses how big the *reply* will be.
 
-## The Unbounded Output Queue
+## The queue without a limit
 
-`connectd` is not supposed to read as fast as a peer can send. The read loop reads **one** message and then parks itself on a wake token, `&peer->peer_in`, instead of immediately reading the next one.
+`connectd` shouldn't read messages as fast as a peer can send them. After reading **one** message, the read loop goes to sleep on a wake token, `&peer->peer_in`, before reading the next one.
 
 ```c
 /* Wait for them to wake us */
@@ -34,7 +34,7 @@ peer->peer_in_lasttime = time_mono();
 return io_wait(peer_conn, &peer->peer_in, next_read, peer);
 ```
 
-It stays asleep until something wakes that token. In the vulnerable code that wake came from the subdaemon side: once `write_to_subd` had drained a subdaemon's queue, it woke the read loop again.
+It sleeps until something wakes that token. In the vulnerable code, only the subdaemon side did that: when `write_to_subd` finished draining a subdaemon's queue, it woke the read loop again.
 
 ```c
 /* Nothing to send? */
@@ -46,7 +46,7 @@ if (!msg) {
 }
 ```
 
-This is textbook backpressure, but the resource it protects is the subdaemon, not the socket. `connectd` reads no faster than the subdaemons consume, which is enough as long as every message the read loop parks on is on its way to one. The locally handled ones are not: `connectd` answers them itself, onto the peer's own outgoing queue, and after answering one the read loop did not park at all.
+This is backpressure, and it protects the subdaemon: `connectd` never reads faster than the subdaemons consume. That's enough when every message goes to a subdaemon, but the locally handled ones don't. `connectd` puts the answer on the peer's own outgoing queue, and then the read loop doesn't sleep at all.
 
 ```c
 /* If we swallow this, just try again. */
@@ -54,9 +54,9 @@ if (handle_message_locally(peer, decrypted))
         return next_read(peer_conn, peer);   /* read the NEXT message immediately */
 ```
 
-`next_read` reads again right away. It never touches `&peer->peer_in`, so nothing at all limits how fast a peer can make `connectd` generate replies.
+`next_read` reads the next message right away and never touches `&peer->peer_in`, so nothing limits how fast a peer can make `connectd` generate replies.
 
-The messages where the peer sizes that reply all sit behind this shortcut:
+The messages where the peer chooses the reply size all go through this shortcut:
 
 ```c
 /* We handle pings and gossip messages. */
@@ -77,7 +77,7 @@ static bool handle_message_locally(struct peer *peer, const u8 *msg)
 }
 ```
 
-And each `ping` produces a reply that the sender sizes, allocated and enqueued on the outgoing queue:
+And each `ping` allocates a reply of the size the sender asked for and puts it on the outgoing queue:
 
 ```c
 if (num_pong_bytes < 65532) {
@@ -87,32 +87,32 @@ if (num_pong_bytes < 65532) {
 }
 ```
 
-Put together, the loop against a non-reading peer becomes:
+So with a peer that doesn't read, this is what happens:
 
-1. Read a `ping` asking for a 65,531-byte `pong`.
-2. Build the `pong`, enqueue it on `peer_outq`.
-3. `return next_read(...)`, immediately read the next `ping`. **No wait on the write side.**
-4. The peer never reads, so the write side never drains `peer_outq`. But the read loop never checks; it keeps looping as fast as it can decrypt.
+1. `connectd` reads a `ping` asking for a 65,531-byte `pong`.
+2. It builds the `pong` and adds it to `peer_outq`.
+3. It calls `return next_read(...)` and reads the next `ping` immediately, **without waiting for the write side**.
+4. The peer never reads, so `peer_outq` never drains. The read loop doesn't check that and keeps going as fast as it can decrypt.
 
-The outgoing queue grows without bound. `query_channel_range` with `number_of_blocks` set to `U32::MAX` does the same thing and worse, piling a whole chain's worth of gossip replies onto the same queue from one small request.
+The outgoing queue grows forever. `query_channel_range` with `number_of_blocks` set to `U32::MAX` is even worse, because one small request adds gossip replies for the whole chain to the same queue.
 
-## Crashing the Node
+## The attack
 
-The exploit needs no funded channel and no valid gossip. It only needs to complete the Noise handshake and then refuse to read:
+The attacker doesn't need a funded channel or valid gossip. They only need to complete the Noise handshake and then stop reading:
 
 1. Alice, the attacker, completes the BOLT 8 handshake with Bob, the victim.
-2. Alice sends a flood of `ping` messages, each with `num_pong_bytes = 65531` (or a flood of `query_channel_range` with `number_of_blocks = U32::MAX`).
+2. Alice sends a flood of `ping` messages with `num_pong_bytes = 65531` (or a flood of `query_channel_range` with `number_of_blocks = U32::MAX`).
 3. Alice **never reads** from the socket.
-4. Bob's `connectd` answers every message, appending a large `pong` (or gossip reply) to the per-peer outgoing queue, and immediately reads the next request because local handling skips the read gate.
-5. The queue grows until `connectd` exhausts RAM and swap, and the node is killed by the OOM killer.
+4. Bob's `connectd` answers every message, adds a large `pong` (or gossip reply) to Alice's outgoing queue, and reads the next request right away.
+5. The queue grows until `connectd` uses all the RAM and swap, and the OOM killer kills the node.
 
-In testing on a 2-core VM with 2 GB RAM and 2 GB swap, a single connection was enough to take the node down; a hundred simulated peers did it faster. The victim needs no open channel with the attacker, so the attack surface is every reachable node on the network.
+I tested it on a VM with 2 cores, 2 GB of RAM and 2 GB of swap. A single connection was enough to take the node down, and a hundred simulated peers did it faster. Since the attacker doesn't need a channel with the victim, every reachable CLN node was exposed.
 
 <div class="toy" data-toy="oom" hidden></div>
 
-## The Fix
+## The fix
 
-The fix has two parts. The first routes locally handled messages back through the gate: instead of reading the next message immediately, `connectd` nudges the write side and then parks on `&peer->peer_in`, exactly like a subdaemon-bound message.
+The fix has two parts. First, locally handled messages now wait like the others. Instead of reading the next message immediately, `connectd` wakes the write side and goes to sleep on `&peer->peer_in`, the same way it does for messages that go to a subdaemon.
 
 ```c
 /* If we swallow this, just try again. */
@@ -130,7 +130,7 @@ peer->peer_in_lasttime = time_mono();
 return io_wait(peer_conn, &peer->peer_in, next_read, peer);
 ```
 
-That alone would deadlock the connection. The only thing that ever woke `&peer->peer_in` was `write_to_subd`, and a locally handled message never reaches a subdaemon, so the read loop would park and never be woken again. The second part gives the gate a socket-side waker:
+That change alone would deadlock the connection. Only `write_to_subd` ever woke `&peer->peer_in`, and a locally handled message never reaches a subdaemon, so the read loop would sleep forever. The second part makes the socket side wake it too:
 
 ```c
 if (!msg) {
@@ -143,18 +143,19 @@ if (!msg) {
 }
 ```
 
-Now the read loop sleeps after queuing a reply and does not read again until the writer has drained `peer_outq` and woken it. Against a peer that never reads, the writer never drains, so reading stalls after a single queued reply. `peer_outq` can no longer grow past roughly one message, and the flood can no longer drive the node to OOM.
+Now, after queueing a reply, the read loop only reads again when the writer has drained `peer_outq`. If the peer never reads, the writer never drains the queue, and reading stops after one queued reply. `peer_outq` stays at roughly one message, so the flood can't OOM the node anymore.
 
-It landed as [PR #8525](https://github.com/ElementsProject/lightning/pull/8525).
+The fix was merged in [PR #8525](https://github.com/ElementsProject/lightning/pull/8525).
 
+## How I found it
 
-## Discovery
+I was learning BOLT 8 by implementing it, writing [my own library](https://github.com/erickcestari/noise-protocol-lightning) for the Noise handshake and transport. Once it could talk to a real node, I wanted to see how the node would handle traffic that no well-behaved peer would send. I ran a CLN node in regtest on a small VM and wrote a script with 100 peers that completed the handshake and then spammed `ping` messages with `num_pong_bytes = 65531` without reading anything back. The node used all the RAM and swap and was OOM-killed.
 
-I was learning BOLT 8 by implementing it, writing my own library for the Noise handshake and transport. Once it could talk to a real node, the obvious next step was to point it at one and see how the P2P layer held up under traffic no well-behaved peer would ever send. Running a CLN node in regtest on a small VM, I scripted 100 peers that completed the handshake and then spammed `ping` messages with `num_pong_bytes = 65531` while deliberately reading nothing back. The node consumed all RAM and swap and was OOM-killed. The same crash reproduced with `query_channel_range` set to the maximum block range, and even with a single peer, which pointed at the real cause: the outgoing per-peer queue was never being bounded when the peer refused to drain it.
+The same crash happened with `query_channel_range` set to the maximum block range, and also with a single peer. That showed me the real cause: nothing limited the outgoing queue of a peer that refused to drain it.
 
-## Lessons Learned
+## What I learned
 
-Backpressure only counts if every path goes through it. CLN had the gate and the gate worked, but it was coupled to subdaemon delivery, and the handful of messages `connectd` answers by itself never touch a subdaemon. One shortcut around one gate, on the messages where the sender picks the reply size, was enough to OOM the node once the peer stopped draining its socket.
+CLN already had backpressure, but only for messages that go to a subdaemon. The few messages `connectd` answers by itself skipped it, and those are the ones where the sender picks the reply size. When a peer stopped reading its socket, nothing limited the outgoing queue, and one connection was enough to OOM the node.
 
 ## Timeline
 

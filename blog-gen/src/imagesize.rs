@@ -1,5 +1,5 @@
-//! Pixel size of a PNG or JPEG from its header, so a page can hold an image's
-//! room before the image loads. Other formats are not read.
+//! Pixel size of a PNG, JPEG or lossless WebP from its header, so a page can
+//! hold an image's room before the image loads. Other formats are not read.
 
 /// Width and height in pixels, or `None` for a format this does not read or
 /// a header cut short.
@@ -11,6 +11,12 @@ pub fn size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
     if bytes.starts_with(&[0xFF, 0xD8]) {
         return jpeg_size(bytes);
+    }
+    if bytes.starts_with(b"RIFF") && bytes.get(8..16) == Some(b"WEBPVP8L") {
+        // After the chunk's length and a signature byte: width and height, each
+        // less one, in 14 bits.
+        let bits = u32::from_le_bytes(bytes.get(21..25)?.try_into().ok()?);
+        return Some(((bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1));
     }
     None
 }
@@ -61,6 +67,14 @@ mod tests {
         jpeg.extend_from_slice(&907u16.to_be_bytes());
         jpeg.extend_from_slice(&1734u16.to_be_bytes());
         assert_eq!(size(&jpeg), Some((1734, 907)));
+    }
+
+    #[test]
+    fn reads_a_lossless_webp_header() {
+        let mut webp = b"RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f".to_vec();
+        assert_eq!(size(&webp), None);
+        webp.extend_from_slice(&(799u32 | 493 << 14).to_le_bytes());
+        assert_eq!(size(&webp), Some((800, 494)));
     }
 
     #[test]

@@ -28,11 +28,11 @@
 error message:
 Block not found</pre>
         <p class="block-note" hidden></p>
-        <p class="did-you-mean" hidden>did you mean <a href="/"></a>?</p>
-        <p class="run-path" id="run-path" hidden>this path seeds a CHIP-8 program:
+        <p class="did-you-mean" hidden>Did you mean <a href="/"></a>?</p>
+        <p class="run-path" id="run-path" hidden>This URL is also a CHIP-8 program:
             <button type="button" id="run-path-run">run it</button>
-            <button type="button" id="run-path-another">another</button>
-            <button type="button" id="run-path-save">save .ch8</button></p>
+            <button type="button" id="run-path-another">try another</button>
+            <button type="button" id="run-path-save">download</button></p>
         <!-- What not-found.js may suggest: the main pages here, every post from blog-gen. -->
         <template class="known-pages">
             <a href="/">home</a>
@@ -45,10 +45,14 @@ Block not found</pre>
             <canvas class="chip8-screen" id="chip8-screen" width="64" height="32" role="img"
                 aria-label="CHIP-8 display running Tetris"></canvas>
             <div class="chip8-keypad" id="chip8-keypad"></div>
-            <p class="chip8-legend" id="chip8-legend"></p>
+            <p class="chip8-legend" id="chip8-legend">
+                <span id="chip8-bots-note" hidden>The bots caught by my <a href="/honeypot">honeypot</a> are playing.
+                    Each request they made is a key press.</span>
+                <span id="chip8-legend-text"></span></p>
             <div class="chip8-controls">
                 <label class="chip8-button">Load ROM<input type="file" id="chip8-rom" accept=".ch8,.c8,.rom"></label>
                 <button class="chip8-button" type="button" id="chip8-reset">Reset</button>
+                <button class="chip8-button" type="button" id="chip8-bots">Make the honeypot bots play</button>
                 <span class="chip8-error" id="chip8-error" role="status" aria-live="polite"></span>
             </div>
         </div>

@@ -1,6 +1,5 @@
 // An emuchip-8 machine on a canvas: the WebAssembly module (chip8-wasm/) and the
-// painting of its screen. Timing and keys belong to the page that runs it: the
-// 404 page (chip8.js) or the honeypot's (bots.js).
+// painting of its screen. Timing and keys belong to chip8.js.
 
 const WASM_URL = "/chip8/chip8.wasm";
 export const TETRIS_URL = "/chip8/tetris.ch8";

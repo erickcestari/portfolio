@@ -70,12 +70,18 @@ fn edge(label: &str) -> String {
 mod tests {
     use super::*;
 
+    fn hex_bytes(hex: &str) -> Vec<u8> {
+        (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect()
+    }
+
     /// `ssh-keygen -lv -E sha256` on a throwaway Ed25519 key whose SHA-256
     /// fingerprint is 1781CQ4XbTRPLRaai18O1vOtXzsV6POxs/242NymG+c.
     #[test]
     fn draws_exactly_what_ssh_keygen_draws() {
-        let digest =
-            crate::hex_bytes("d7bf35090e176d344f2d169a8b5f0ed6f3ad5f3b15e8f3b1b3fdb8d8dca61be7");
+        let digest = hex_bytes("d7bf35090e176d344f2d169a8b5f0ed6f3ad5f3b15e8f3b1b3fdb8d8dca61be7");
         let expected = "\
 +--[ED25519 256]--+
 |              .+o|

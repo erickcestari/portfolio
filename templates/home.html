@@ -15,14 +15,14 @@
     <meta property="og:description"
         content="Bitcoin security researcher and Vinteum grantee specializing in differential fuzzing. Maintainer of Bitcoinfuzz, contributor to Smite.">
     <meta property="og:url" content="https://erickcestari.dev/">
-    <meta property="og:image" content="https://erickcestari.dev/profile.webp">
+    <meta property="og:image" content="https://erickcestari.dev/bitcoin-eye-card.png">
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Erick Cestari - Bitcoin Security Researcher">
     <meta name="twitter:description"
         content="Bitcoin security researcher and Vinteum grantee. Maintainer of Bitcoinfuzz.">
-    <meta name="twitter:image" content="https://erickcestari.dev/profile.webp">
+    <meta name="twitter:image" content="https://erickcestari.dev/bitcoin-eye-card.png">
 
     <title>erickcestari.dev</title>
 
@@ -40,32 +40,29 @@
 
     <main id="main-content">
         <article>
+            <h1 class="visually-hidden">Erick Cestari</h1>
             <section class="hero">
-                <img class="portrait" src="/profile.webp" fetchpriority=high alt="Erick Cestari's profile picture"
+                <img class="portrait framed" src="/profile.webp" fetchpriority=high alt="Erick Cestari's profile picture"
                     width="200" height="200">
                 <div class="hero-text">
-                    <p>Hi, I'm Erick. I look for bugs that crash Bitcoin and Lightning nodes, and report them so they
-                        get fixed. I used to work at <a href="https://lightning.engineering" target="_blank"
-                            rel="noopener noreferrer">Lightning Labs</a>, and now I'm a <a href="https://vinteum.org"
-                            target="_blank" rel="noopener noreferrer">Vinteum</a> grantee.</p>
+                    <p>Hi, I'm Erick. I do Bitcoin security research on a <a href="https://vinteum.org"
+                            target="_blank" rel="noopener noreferrer">Vinteum</a> grant.</p>
                     <p>I maintain <a href="https://github.com/bitcoinfuzz/bitcoinfuzz" target="_blank"
                             rel="noopener noreferrer">Bitcoinfuzz</a>, which feeds the same input to different Bitcoin
-                        implementations. When they disagree, I get to find out which one is wrong. I also contribute to
+                        implementations and checks if they disagree (differential fuzzing). I also contribute to
                         <a href="https://github.com/morehouse/smite" target="_blank"
                             rel="noopener noreferrer">Smite</a>, a fuzzer for Lightning nodes.</p>
-                    <p>I wrote the server this site runs on, too. Bots that come looking for passwords <a
-                            href="/honeypot">get fake ones</a>, and there's Tetris on the <a href="/take-a-wrong-turn"
-                            rel="nofollow">404 page</a>.</p>
+                    <p>This is my personal space for articles, disclosures, projects, notes and other experiments.</p>
                 </div>
             </section>
 
-            <h2 class="section-label">Ledger</h2>
+            <h2 class="section-label">Posts</h2>
             {{items}}
         </article>
     </main>
 
 {{footer}}
-    <script type="module" src="/ledger.js"></script>
+    <script type="module" src="/post-list.js"></script>
 </body>
 
 </html>
