@@ -1,5 +1,5 @@
 //! The home page as plain text, for readers who `curl` it: the bio out of the
-//! template, so there is one copy of it, and the ledger.
+//! template, so there is one copy of it, and the post list.
 
 use crate::{Post, SITE_URL};
 
@@ -21,7 +21,7 @@ pub fn render_home(home_tmpl: &str, posts: &[&Post]) -> Result<String, String> {
         out.push_str("\n\n");
     }
 
-    out.push_str("LEDGER\n\n");
+    out.push_str("POSTS\n\n");
     for p in posts {
         out.push_str(&format!("{:03}  {}  {}\n", p.number, p.date, p.title));
         let tags = [&p.target, &p.bug, &p.status];
@@ -90,7 +90,7 @@ mod tests {
                     href=\"https://x.org\">Fuzz &amp; co</a>, too.</p>\n <p>Bye.</p> </div><p>no</p>";
         let text = render_home(tmpl, &[]).unwrap();
         assert!(
-            text.contains("\n\nI maintain Fuzz & co, too.\n\nBye.\n\nLEDGER"),
+            text.contains("\n\nI maintain Fuzz & co, too.\n\nBye.\n\nPOSTS"),
             "{text}"
         );
         assert!(text.contains("{{moon}}"));

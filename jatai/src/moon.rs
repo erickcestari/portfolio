@@ -1,5 +1,4 @@
-//! Tonight's moon in ASCII, for clients that print to a terminal. The same moon
-//! assets/sky.js draws in the browser: change the two together.
+//! Tonight's moon in ASCII, for clients that print to a terminal.
 
 use std::f64::consts::PI;
 

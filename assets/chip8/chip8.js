@@ -1,8 +1,9 @@
 // Plays Tetris, or a ROM the visitor loads, on the 404 page: timing and input live here, the
-// machine and its screen in machine.js.
+// machine and its screen in machine.js, the game the bots play in replay.js.
 
 import { generate } from "./generate.js";
 import { fetchBytes, openMachine, TETRIS_URL } from "./machine.js";
+import { openReplay } from "./replay.js";
 
 const FRAME_MS = 1000 / 60;
 // Frames of debt to catch up after a stall before dropping the rest.
@@ -22,11 +23,11 @@ const KEYPAD = [
 const arrows = (up, left, down, right) =>
     new Map([["ArrowUp", up], ["ArrowLeft", left], ["ArrowDown", down], ["ArrowRight", right]]);
 const TETRIS_KEYS = {
-    legend: "Q rotate, W left, E right, A drop, or the arrow keys",
+    legend: "Q rotates, W moves left, E moves right and A drops. The arrow keys work too.",
     arrows: arrows(0x4, 0x5, 0x7, 0x6),
 };
 const STEER_KEYS = {
-    legend: "one of these is yours: steer with W, A, S and D, or the arrow keys",
+    legend: "You control one of these. Move it with W, A, S and D or the arrow keys.",
     arrows: arrows(0x5, 0x7, 0x8, 0x9),
 };
 
@@ -35,15 +36,19 @@ const canvas = document.getElementById("chip8-screen");
 const keypad = document.getElementById("chip8-keypad");
 const romInput = document.getElementById("chip8-rom");
 const resetButton = document.getElementById("chip8-reset");
+const botsButton = document.getElementById("chip8-bots");
 const errorLine = document.getElementById("chip8-error");
 const legend = document.getElementById("chip8-legend");
+const legendText = document.getElementById("chip8-legend-text");
+const botsNote = document.getElementById("chip8-bots-note");
 const pathLine = document.getElementById("run-path");
 const pathButton = document.getElementById("run-path-run");
 
 let machine;
 const { bytes, steered } = generate(location.pathname);
 const pathRom = { name: location.pathname, bytes, keys: steered ? STEER_KEYS : undefined };
-let rom = null; // { name, bytes, keys } of the ROM on screen, kept for reset
+let rom = null; // { name, bytes, keys, tape } of the ROM on screen, kept for reset
+let replay = null; // of rom.tape, if it has one: the bots play and the visitor watches
 let running = false;
 
 function halt(message) {
@@ -52,21 +57,25 @@ function halt(message) {
 }
 
 function boot(next) {
+    releaseKeys();
+    replay = next.tape ? openReplay(machine, press, next.bytes, next.tape) : null;
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
-    if (!machine.boot(next.bytes, seed)) {
+    if (!(replay ? replay.boot() : machine.boot(next.bytes, seed))) {
         halt(`${next.name}: ${machine.error()}`);
         return;
     }
     rom = next;
-    legend.hidden = !rom.keys;
-    legend.textContent = rom.keys?.legend ?? "";
+    legendText.textContent = replay?.caption() ?? rom.keys?.legend ?? "";
+    legend.hidden = legendText.textContent === "";
+    botsNote.hidden = !replay;
+    botsButton.textContent = replay ? "Play it yourself" : "Make the honeypot bots play";
     pathButton.textContent = rom === pathRom ? "back to Tetris" : "run it";
     errorLine.textContent = "";
     behind = 0;
     running = true;
 }
 
-// ---- Input: physical keys and the on-screen keypad share one press path.
+// ---- Input: physical keys, the on-screen keypad and the bots share one press path.
 
 const keyByCode = new Map(KEYPAD.map(([key, code]) => [code, key]));
 const buttonByKey = new Map();
@@ -74,6 +83,15 @@ const buttonByKey = new Map();
 function press(key, down) {
     machine?.press(key, down);
     buttonByKey.get(key).classList.toggle("chip8-down", down);
+}
+
+function releaseKeys() {
+    KEYPAD.forEach(([key]) => press(key, false));
+}
+
+/** A press by the visitor, whose keys do nothing while the bots play. */
+function visitorPress(key, down) {
+    if (!replay) press(key, down);
 }
 
 for (const [key, , label] of KEYPAD) {
@@ -84,20 +102,20 @@ for (const [key, , label] of KEYPAD) {
     button.innerHTML = `<span>${key.toString(16).toUpperCase()}</span><kbd>${label}</kbd>`;
     button.addEventListener("pointerdown", (e) => {
         button.setPointerCapture(e.pointerId);
-        press(key, true);
+        visitorPress(key, true);
     });
-    button.addEventListener("pointerup", () => press(key, false));
-    button.addEventListener("pointercancel", () => press(key, false));
+    button.addEventListener("pointerup", () => visitorPress(key, false));
+    button.addEventListener("pointercancel", () => visitorPress(key, false));
     // Focused by Tab, the button is held for as long as Enter or Space is.
     button.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        press(key, true);
+        visitorPress(key, true);
     });
     button.addEventListener("keyup", (e) => {
-        if (e.key === "Enter" || e.key === " ") press(key, false);
+        if (e.key === "Enter" || e.key === " ") visitorPress(key, false);
     });
-    button.addEventListener("blur", () => press(key, false));
+    button.addEventListener("blur", () => visitorPress(key, false));
     buttonByKey.set(key, button);
     keypad.append(button);
 }
@@ -106,17 +124,17 @@ const keyFor = (code) => keyByCode.get(code) ?? rom?.keys?.arrows.get(code);
 
 addEventListener("keydown", (e) => {
     const key = keyFor(e.code);
-    // Leave shortcuts such as Ctrl+R alone, and the keys themselves if the game never started.
-    if (key === undefined || !running || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Leave shortcuts such as Ctrl+R alone, and the keys themselves if they play nothing.
+    if (key === undefined || !running || replay || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    press(key, true);
+    visitorPress(key, true);
 });
 addEventListener("keyup", (e) => {
     const key = keyFor(e.code);
-    if (key !== undefined) press(key, false);
+    if (key !== undefined) visitorPress(key, false);
 });
 // A key released while the page is in the background never sends keyup.
-addEventListener("blur", () => KEYPAD.forEach(([key]) => press(key, false)));
+addEventListener("blur", () => { if (!replay) releaseKeys(); });
 
 // ---- Controls
 
@@ -126,6 +144,33 @@ romInput.addEventListener("change", async () => {
     if (file) boot({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
 });
 resetButton.addEventListener("click", () => boot(rom));
+
+/** The honeypot's tape of key presses, "" while it has caught nothing. */
+async function fetchTape() {
+    const response = await fetch("/honeypot.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(`/honeypot.json: HTTP ${response.status}`);
+    return (await response.json()).tape;
+}
+
+function offerBots(tetris) {
+    botsButton.addEventListener("click", async () => {
+        if (replay) {
+            boot(tetris);
+            return;
+        }
+        botsButton.disabled = true;
+        try {
+            const tape = await fetchTape();
+            if (tape) boot({ name: "the bots' Tetris", bytes: tetris.bytes, tape });
+            else errorLine.textContent = "My honeypot hasn't caught any bots yet.";
+        } catch (e) {
+            errorLine.textContent = "Couldn't load the requests from the honeypot.";
+            console.error(`the bots' game did not load: ${e.message}`);
+        } finally {
+            botsButton.disabled = false;
+        }
+    });
+}
 
 // ---- The program the missing path seeds: run it, keep it, or miss another page.
 
@@ -162,9 +207,13 @@ function frame(now) {
         behind = Math.min(behind + now - last, MAX_CATCH_UP * FRAME_MS);
         while (running && behind >= FRAME_MS) {
             behind -= FRAME_MS;
-            if (!machine.step()) halt(`${rom.name} halted: ${machine.error()}`);
+            if (!(replay ?? machine).step()) halt(`${rom.name} halted: ${machine.error()}`);
         }
         machine.draw();
+        if (replay) {
+            legendText.textContent = replay.caption();
+            if (replay.done()) running = false;
+        }
     }
     last = now;
     requestAnimationFrame(frame);
@@ -178,6 +227,7 @@ try {
     if (!running) throw new Error(errorLine.textContent);
 
     container.hidden = false;
+    offerBots(bundled);
     offerPath(bundled);
     requestAnimationFrame(frame);
 } catch (e) {

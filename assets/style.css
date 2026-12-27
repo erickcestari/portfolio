@@ -23,43 +23,39 @@
        to a single keyword on <html data-theme>, overriding the system. */
     color-scheme: light dark;
 
-    /* ---- Color palette: warm cream paper by day, dark paper by night ----
-       Each neutral keeps its warm hue and sits at a φ step of lightness from
-       the paper: ink is the full distance D (73 points by day, 75 by night),
-       then D/φ^0.25, D/φ, D/φ^4, D/φ^5 and D/φ^7, so contrast falls off
-       evenly. Status and series hues turn from the accent's 67.5° by the
-       golden angle, 137.5°, which keeps any number of them far apart. */
-    --bg:           light-dark(#f7f3ec, #121110);
-    --bg-2:         light-dark(oklch(94.0% 0.016 82.8), oklch(20.4% 0.007 78.2));   /* D/φ^7 */
+    /* ---- Color palette: black on white by day, white on black by night ----
+       Neither has any hue outside code and the frames: brightness alone sets
+       things apart, and each grey plays the same part in both. */
+    --bg:           light-dark(#fff, #000);
+    --bg-2:         light-dark(#f5f5f5, #0e0e0e);
     --paper:        var(--bg);
-    --ink:          light-dark(#201d18, #ece7df);                                   /* D */
-    --ink-2:        light-dark(oklch(31.5% 0.013 81.7), oklch(84.5% 0.018 84.6));   /* D/φ^0.25 */
+    --ink:          light-dark(#141414, #ededed);
+    --ink-2:        light-dark(#383838, #c8c8c8);
     --fg:           var(--ink);
-    --muted:        light-dark(oklch(51.2% 0.024 81.7), oklch(64.3% 0.015 74.4));   /* D/φ */
-    /* By day 54.9% is the lightest this hue clears 4.5:1 on the paper. */
-    --accent:       light-dark(oklch(54.9% 0.108 67.5), #d4a15a);
+    --muted:        light-dark(#686868, #8f8f8f);
+    --accent:       light-dark(#000, #fff);
     --accent-warm:  var(--accent);
     --link:         var(--accent);
-    --rule:         light-dark(oklch(85.8% 0.021 81.8), oklch(28.8% 0.010 80.7));   /* D/φ^4 */
-    --rule-soft:    light-dark(oklch(89.9% 0.019 83.1), oklch(24.6% 0.008 84.6));   /* D/φ^5 */
-    --code-bg:      light-dark(oklch(91.5% 0.019 82.8), oklch(23.5% 0.008 78.2));
+    --rule:         light-dark(#d4d4d4, #2b2b2b);
+    --rule-soft:    light-dark(#e2e2e2, #1f1f1f);
+    --code-bg:      light-dark(#f0f0f0, #111);
     --tag-bg:       var(--bg-2);
-    /* "fixed" in the ledger: the accent ("open") turned by the golden angle. */
-    --ok:           light-dark(oklch(50% 0.085 205), oklch(76% 0.100 205));
-    /* Chart marks: the dark step sits lower than the text accent so bars stay
-       inside the lightness band that keeps them legible on the dark surface. */
-    --bar:          light-dark(#9c6520, #b88140);
+    /* "fixed" in the post list recedes, so "open" stands out. */
+    --ok:           var(--muted);
+    /* Chart marks: softer than the text accent, so bars do not glare. */
+    --bar:          light-dark(#4f4f4f, #b0b0b0);
 
-    /* ---- Syntax highlighting: warm, low-saturation, same paper family.
+    /* ---- Syntax highlighting: the only color in the text, led by the orange
+       and violet of the frames; the same hues by day, darker.
        Classes are baked in at build time; see blog-gen/src/highlight.rs ---- */
-    --hl-comment:   light-dark(#6d6552, #8a8172);
-    --hl-keyword:   light-dark(#9d3f2f, #ea6962);
-    --hl-storage:   light-dark(#8f3f71, #d3869b);
-    --hl-string:    light-dark(#5c6a19, #a9b665);
-    --hl-constant:  light-dark(#96560f, #d8a657);
-    --hl-function:  light-dark(#1d6a75, #89b482);
-    --hl-punct:     light-dark(#6f6759, #9a9184);
-    --hl-invalid:   light-dark(#a51f1f, #f2594b);
+    --hl-comment:   light-dark(#6a6a6a, #808080);
+    --hl-keyword:   light-dark(#b8420f, #ff8552);
+    --hl-storage:   light-dark(#6442c0, #b09cf5);
+    --hl-string:    light-dark(#3b7324, #9ecb8b);
+    --hl-constant:  light-dark(#8a5a00, #f2c078);
+    --hl-function:  light-dark(#1b5fb0, #82b8f0);
+    --hl-punct:     light-dark(#686868, #8f8f8f);
+    --hl-invalid:   light-dark(#c02626, #ff6b6b);
 
     /* ---- Font families ---- */
     --mono: "CaskaydiaMono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -107,7 +103,7 @@
     --line:     calc(var(--lh-base) * 1rem);   /* 22.7px */
 
     /* ---- Character grid ----
-       One cell of the base face, 1200/2048 em: indents, frames and ledger
+       One cell of the base face, 1200/2048 em: indents, frames and post list
        columns are whole cells, wherever the text inside is smaller. */
     --cell:     0.586rem;
 
@@ -141,10 +137,6 @@
     /* ---- Small-caps label voice ---- */
     --label-tracking: 0.146em;   /* φ^-4 */
 
-    /* ---- Star field and paper grain, see "Night sky" and "Paper" below ---- */
-    --scene-stars:  1;
-    --scene-grain:  0;
-
     /* ---- Theme toggle: the button offers the theme you are *not* in ---- */
     --sun:   block;
     --moon:  none;
@@ -156,8 +148,6 @@
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
         --weight-adjust: 0;
-        --scene-stars: 0;
-        --scene-grain: 1;
         --sun:   none;
         --moon:  block;
     }
@@ -166,8 +156,6 @@
 :root[data-theme="light"] {
     color-scheme: light;
     --weight-adjust: 0;
-    --scene-stars: 0;
-    --scene-grain: 1;
     --sun:   none;
     --moon:  block;
 }
@@ -175,8 +163,6 @@
 :root[data-theme="dark"] {
     color-scheme: dark;
     --weight-adjust: -30;
-    --scene-stars: 1;
-    --scene-grain: 0;
     --sun:   block;
     --moon:  none;
 }
@@ -188,6 +174,8 @@
 }
 
 html {
+    /* Its own background, so the body's stays on the column. */
+    background-color: var(--bg);
     /* 14px at the browser's default, and still following the reader's own. */
     font-size: 87.5%;
     -webkit-text-size-adjust: 100%;
@@ -197,7 +185,6 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    html::before { animation: none !important; }   /* the twinkling stars */
 }
 
 body {
@@ -207,10 +194,10 @@ body {
     font-size: var(--fs-base);
     font-weight: calc(400 + var(--weight-adjust));
     line-height: var(--lh-base);
-    padding: var(--space-5) var(--gutter);
+    padding: var(--space-4) var(--gutter);
     max-width: calc(var(--measure) + 2 * var(--gutter));
     margin: 0 auto;
-    min-height: 100vh;
+    min-height: 100svh;   /* on phones, the part not under the address bar */
     position: relative;
     /* ss01 is the italic's cursive set; the upright has none. */
     font-feature-settings: "kern", "liga", "ss01";
@@ -219,215 +206,46 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---- Night sky ----
-   Two fixed layers of ASCII stars behind the page, painted below the content
-   (negative z-index puts them over the propagated body background but under
-   everything else): a handful of twinkling stars, then the static field over
-   them. Each is an SVG with no viewBox, so its % positions spread the glyphs
-   over the viewport without stretching them. sky.js scatters fresh ones on
-   every load; these fixed fields are the fallback. */
+/* ---- Noise ----
+   A fixed 1-bit grain in the margins, which the column covers with its solid
+   background: one tile whose pixels are either clear or mid grey, which shows
+   on the black and on the white alike. Bands of the same grain cross the column
+   after the header and before the footer; fixed too, so they line up with
+   the margins as if the column were cut there. */
 html::before,
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    opacity: calc(var(--scene-stars) * var(--star-fade, 1));
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-}
-
-/* A "." or "'" behind the text reads as punctuation, so the stars keep to the
-   margins, clear of a post's floating contents too. */
-@media (min-width: 52rem) {
-    :root {
-        --clear-left:  calc(50% - var(--measure) / 2 - var(--gutter));
-        --clear-right: calc(50% + var(--measure) / 2 + var(--gutter));
-    }
-
-    html::before,
-    body::before {
-        mask-image: linear-gradient(to right, #000 var(--clear-left), transparent 0 var(--clear-right), #000 0);
-    }
-}
-
-@media (min-width: 80em) {
-    :root:has(.toc) {
-        --clear-right: calc(50% + var(--measure) / 2 + var(--space-5) + var(--measure) / 2.618 + var(--gutter));
-    }
-}
-
-/* With no margins to keep to, they fade instead. */
-@media (max-width: 51.99rem) {
-    :root { --star-fade: 0.35; }
-}
-
-/* A handful of brighter "*" and "+", breathing out of phase with nothing else. */
-html::before {
-    z-index: -2;
-    animation: twinkle 11s ease-in-out infinite alternate;
-    background-image: var(--stars-bright, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' font-family='monospace' fill='%23ece7df'%3E%3Ctext x='8.4%25' y='12.6%25' font-size='13' opacity='.75'%3E*%3C/text%3E%3Ctext x='27.2%25' y='47.3%25' font-size='11' opacity='.55'%3E+%3C/text%3E%3Ctext x='48.1%25' y='8.2%25' font-size='13' opacity='.7'%3E*%3C/text%3E%3Ctext x='71.5%25' y='29.4%25' font-size='11' opacity='.6'%3E+%3C/text%3E%3Ctext x='88.3%25' y='15.1%25' font-size='13' opacity='.75'%3E*%3C/text%3E%3Ctext x='82.0%25' y='58.4%25' font-size='11' opacity='.55'%3E+%3C/text%3E%3Ctext x='36.4%25' y='66.2%25' font-size='11' opacity='.6'%3E+%3C/text%3E%3C/svg%3E"));
-}
-
-/* The quiet field: many small, dim ".", "'" and "+" that never move. */
-body::before {
-    z-index: -1;
-    background-image: var(--stars-dim, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' font-family='monospace' fill='%23ece7df'%3E%3Ctext x='24.3%25' y='40.7%25' font-size='12' opacity='.5'%3E%27%3C/text%3E%3Ctext x='62.3%25' y='5.8%25' font-size='12' opacity='.5'%3E.%3C/text%3E%3Ctext x='26.4%25' y='18.1%25' font-size='9' opacity='.5'%3E+%3C/text%3E%3Ctext x='39.9%25' y='63.9%25' font-size='12' opacity='.32'%3E.%3C/text%3E%3Ctext x='86.1%25' y='39.2%25' font-size='12' opacity='.25'%3E.%3C/text%3E%3Ctext x='16.6%25' y='70.9%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='77.4%25' y='61.1%25' font-size='12' opacity='.5'%3E%27%3C/text%3E%3Ctext x='59.3%25' y='68.2%25' font-size='9' opacity='.5'%3E+%3C/text%3E%3Ctext x='39.7%25' y='59.5%25' font-size='9' opacity='.32'%3E+%3C/text%3E%3Ctext x='87.1%25' y='8.1%25' font-size='12' opacity='.5'%3E.%3C/text%3E%3Ctext x='22.3%25' y='71.5%25' font-size='9' opacity='.4'%3E+%3C/text%3E%3Ctext x='42.3%25' y='61.8%25' font-size='12' opacity='.5'%3E%27%3C/text%3E%3Ctext x='58.3%25' y='67.0%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='98.1%25' y='50.0%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='95.5%25' y='67.0%25' font-size='12' opacity='.32'%3E.%3C/text%3E%3Ctext x='63.0%25' y='73.1%25' font-size='12' opacity='.4'%3E%27%3C/text%3E%3Ctext x='13.2%25' y='36.2%25' font-size='9' opacity='.25'%3E+%3C/text%3E%3Ctext x='34.7%25' y='5.9%25' font-size='12' opacity='.25'%3E.%3C/text%3E%3Ctext x='29.8%25' y='57.1%25' font-size='12' opacity='.25'%3E.%3C/text%3E%3Ctext x='60.3%25' y='56.6%25' font-size='9' opacity='.4'%3E+%3C/text%3E%3Ctext x='55.0%25' y='68.3%25' font-size='12' opacity='.32'%3E%27%3C/text%3E%3Ctext x='98.9%25' y='23.6%25' font-size='12' opacity='.25'%3E.%3C/text%3E%3Ctext x='59.8%25' y='3.3%25' font-size='12' opacity='.5'%3E.%3C/text%3E%3Ctext x='29.6%25' y='20.2%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='31.8%25' y='71.0%25' font-size='9' opacity='.5'%3E+%3C/text%3E%3Ctext x='46.1%25' y='39.0%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='43.3%25' y='53.6%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='43.9%25' y='19.9%25' font-size='12' opacity='.4'%3E%27%3C/text%3E%3Ctext x='2.1%25' y='31.3%25' font-size='12' opacity='.25'%3E%27%3C/text%3E%3Ctext x='37.9%25' y='44.0%25' font-size='12' opacity='.25'%3E.%3C/text%3E%3Ctext x='63.1%25' y='25.3%25' font-size='12' opacity='.4'%3E%27%3C/text%3E%3Ctext x='60.7%25' y='21.4%25' font-size='9' opacity='.25'%3E+%3C/text%3E%3Ctext x='58.8%25' y='70.7%25' font-size='12' opacity='.4'%3E.%3C/text%3E%3Ctext x='25.6%25' y='34.3%25' font-size='12' opacity='.32'%3E%27%3C/text%3E%3C/svg%3E"));
-}
-
-@keyframes twinkle {
-    from { opacity: calc(var(--scene-stars) * var(--star-fade, 1) * 0.45); }
-    to   { opacity: calc(var(--scene-stars) * var(--star-fade, 1)); }
-}
-
-/* ---- Paper ----
-   The day theme's counterpart to the night sky: a fixed fibre grain under the
-   page, one small noise tile so it costs a few hundred bytes and no requests. */
-html::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -3;
-    pointer-events: none;
-    opacity: calc(var(--scene-grain) * 0.45);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .19 0 0 0 0 .11 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-/* ---- Sky ----
-   ASCII figures over the stars and the paper: the moon by night and a sun by
-   day, out in the right margin where they clear the text; two constellations,
-   a lightning bolt low on the left and a bitcoin sign low on the right. They
-   ride on the pseudo-elements of header and main; print turns the sky off.
-   The places below are the fallback: on every load sky.js decides which
-   figures are out and scatters them across the margins. */
-header::before,
 header::after,
-main::before,
-main::after {
-    position: fixed;
+footer::before {
+    content: "";
     z-index: -1;
     pointer-events: none;
-    font-family: var(--mono);
-    white-space: pre;
+    opacity: 0.22;
+    background: url("data:image/png;base64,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") fixed;
+    image-rendering: pixelated;
 }
 
-/* Only where the margin is wide enough to hold them. */
-@media (min-width: 75rem) {
-    header::before,
-    header::after {
-        top: 9vh;
-        right: 7vw;
-        font-size: 13px;
-        line-height: 1.1;
-    }
-
-    /* sky.js swaps in tonight's phase; without it, a crescent. */
-    header::before {
-        content: var(--moon-art,
-            "       _.--._\A"
-            "    .-'   .-'\A"
-            "  .'    .'\A"
-            " /     /\A"
-            "|     |\A"
-            "|     |\A"
-            " \\     \\\A"
-            "  '.    '.\A"
-            "    '-.   '-.\A"
-            "       '----'");
-        color: var(--ink);
-        text-shadow: 0 0 8px color-mix(in oklab, var(--ink) 35%, transparent);
-        opacity: calc(var(--scene-stars) * 0.55);
-    }
-
-    header::after {
-        content:
-            "      |\A"
-            "  \\   |   /\A"
-            "    .-\"-.\A"
-            "-- (     ) --\A"
-            "    '-.-'\A"
-            "  /   |   \\\A"
-            "      |";
-        color: var(--accent);
-        opacity: calc(var(--scene-grain) * 0.5);
-    }
-
-    /* Four stars in the shape of a lightning bolt, for whoever notices. */
-    main::before {
-        content: "";
-        left: 5vw;
-        bottom: 14vh;
-        width: 120px;
-        height: 166px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='166' font-family='monospace' fill='%23ece7df' stroke='%23ece7df'%3E%3Cline x1='80.8' y1='19.4' x2='43.2' y2='72.6' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='47.0' y1='79.1' x2='71.0' y2='76.9' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='75.1' y1='83.5' x2='34.9' y2='144.5' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Ctext x='86' y='12' font-size='15' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3Ctext x='38' y='80' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='80' y='76' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='30' y='152' font-size='15' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3C/svg%3E") no-repeat;
-        opacity: calc(var(--scene-stars) * 0.7);
-    }
-
-    /* And twelve in the shape of a bitcoin sign: the B, its two bowls, and
-       the strokes through its top and bottom. */
-    main::after {
-        content: "";
-        right: 6vw;
-        bottom: 12vh;
-        width: 112px;
-        height: 172px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='172' font-family='monospace' fill='%23ece7df' stroke='%23ece7df'%3E%3Cline x1='38.0' y1='30.0' x2='58.0' y2='30.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='70.7' y1='36.5' x2='79.3' y2='48.5' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='79.9' y1='61.9' x2='72.1' y2='75.1' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='60.0' y1='82.0' x2='38.0' y2='82.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='73.0' y1='88.2' x2='87.0' y2='105.8' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='87.6' y1='118.7' x2='76.4' y2='135.3' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='64.0' y1='142.0' x2='38.0' y2='142.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='30.0' y1='38.0' x2='30.0' y2='74.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='30.0' y1='90.0' x2='30.0' y2='134.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='44.0' y1='16.0' x2='44.0' y2='30.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='60.0' y1='16.0' x2='60.0' y2='30.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='44.0' y1='156.0' x2='44.0' y2='142.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Cline x1='60.0' y1='156.0' x2='60.0' y2='142.0' stroke-opacity='.45' stroke-dasharray='1 5' stroke-linecap='round'/%3E%3Ctext x='30' y='30' font-size='15' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3Ctext x='66' y='30' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='84' y='55' font-size='13' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3Ctext x='68' y='82' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='30' y='82' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='92' y='112' font-size='15' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3Ctext x='72' y='142' font-size='12' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='30' y='142' font-size='15' text-anchor='middle' dominant-baseline='central' stroke='none'%3E*%3C/text%3E%3Ctext x='44' y='8' font-size='10' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='60' y='8' font-size='10' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='44' y='164' font-size='10' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3Ctext x='60' y='164' font-size='10' text-anchor='middle' dominant-baseline='central' stroke='none'%3E+%3C/text%3E%3C/svg%3E") no-repeat;
-        opacity: calc(var(--scene-stars) * 0.7);
-    }
-
-    /* Once sky.js has scattered the figures, its places win over the fixed
-       ones above, and a figure with no room this load stays hidden. */
-    :root[data-sky] header::before,
-    :root[data-sky] header::after {
-        left: var(--moon-left);
-        top: var(--moon-top);
-        right: auto;
-        display: var(--moon-display);
-    }
-
-    :root[data-sky] main::before {
-        left: var(--bolt-left);
-        top: var(--bolt-top);
-        bottom: auto;
-        display: var(--bolt-display);
-    }
-
-    :root[data-sky] main::after {
-        left: var(--btc-left);
-        top: var(--btc-top);
-        right: auto;
-        bottom: auto;
-        display: var(--btc-display);
-    }
+html::before {
+    position: fixed;
+    inset: 0;
 }
 
-/* Where sky.js will run, the sky waits for it: painting the fallback first
-   would show every star and figure jump to tonight's places on load. */
-@media (scripting: enabled) {
-    :root:not([data-sky])::before,
-    :root:not([data-sky]) body::before,
-    :root:not([data-sky]) header::before,
-    :root:not([data-sky]) header::after,
-    :root:not([data-sky]) main::before,
-    :root:not([data-sky]) main::after {
-        visibility: hidden;
-    }
+header,
+footer {
+    --band: calc(var(--line) / 2);
+    --band-space: calc(0.75 * var(--line));   /* clear above and below it */
+    --band-gap: calc(2 * var(--band-space) + var(--band));
+    position: relative;
 }
 
-/* Where a post's contents float in the right margin, the moon and sun step
-   over to the left one, and the bitcoin sign, which a long contents list
-   would run into, sits this page out. */
-@media (min-width: 80em) {
-    body:has(.toc) header::before,
-    body:has(.toc) header::after {
-        right: auto;
-        left: 7vw;
-    }
-
-    body:has(.toc) main::after {
-        display: none;
-    }
+header::after,
+footer::before {
+    position: absolute;
+    z-index: 0;
+    inset-inline: calc(-1 * var(--gutter));
+    height: var(--band);
 }
+
+header::after  { top: calc(100% + var(--band-space)); }
+footer::before { bottom: calc(100% + var(--band-space)); }
 
 ::selection {
     background: color-mix(in oklab, var(--accent-warm) 30%, transparent);
@@ -451,6 +269,16 @@ main::after {
     z-index: 1000;
 }
 
+/* Read out, never drawn. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .skip-link:focus {
     left: 1rem;
     top: 1rem;
@@ -459,7 +287,7 @@ main::after {
 /* ---- Chrome: header & nav (small-caps editorial labels) ----
    Scoped to the header: the table of contents is a <nav> too. */
 header {
-    margin-bottom: var(--space-6);
+    margin-bottom: var(--band-gap);
 }
 
 header nav {
@@ -527,10 +355,6 @@ header nav a:first-child {
 
 .theme-toggle .sun  { display: var(--sun); }
 .theme-toggle .moon { display: var(--moon); }
-
-main {
-    margin-bottom: var(--space-6);
-}
 
 /* ---- Headings: hierarchy by weight and voice, not size jumps ---- */
 h1, h2, h3, h4 {
@@ -615,6 +439,21 @@ article > .section-label:first-child {
 }
 
 /* Never above the 200px it was drawn at. */
+/* The covers' violet static: a tile of 64 blocks of random noise a side, each
+   block 1.5px. */
+:root {
+    --static: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAABlBMVEUSDRpUQp/lB0wrAAADKklEQVR42r2ZTa4sXQ0E8yHmwQ7Y/+7iriAYuO7HECTQ6Ul1Sy2Vq+z8cZ5ZzLLNNdTchoz5t/2Hz//+hyFOUoc2R80F1qMaxNJASVIikeJFDXNmYxvk1pVlMveiBrHvy8JtrWGK+qQXrqYIM8FgGLTxpBeZNTZ1UpQRwKOZDFsM99sJrW056kkNAytstoDBcLnx4j38/cd/bn/6cf/o58efbf0ZGz84/rzBRVO2xoSxJs5S3nHURKbbMWRZMN/ggkhXNrcdKNtir/QiqNTGXOYCWNkbjhpsCdPTrS0dc/MNNj+Swjb+IouZaeMRLmhjFiCrASr8X27xX+kFOAc022S4kfFGN9f0WnKIVPiUVN7MZLNojLEZodZZiTczaSPYOBMnmeOE5NE8CJ9iKWsOqeFe1UDsoNGhwRHS5JF2c8+uq18Xt2zAfIPNM7M2b884c70b0t7oZtkadzkVK68XrkeatVTXTcJAbAm+4SiWFG6oTMgg01dczVUCwX2nYghvsPlRNXZN+LUy21Hlm/3Cs0/G6QXrBqI90gty+yzkt2yximQ98jBKKwmIa0IVlDziB27Lg/01DN6aBa/0IsZo5HSctf/M3Rtsrm/F+RXv7kUw9sjDRGdiWpx5YlxKxStvf9O32UHBi6i8QX2jF+E52i+csy4U2/aIJzlgXBw2Q65Hlw+96cW/U7jfhOyv0XykF3Dc7DmoX3y2AfmGJ3dk3eT2LNlwrF5x1PnH1akGHWleVPhoJi26FIRPsPsCGXiTy91tnW5Hz14mArFHNXx6HfMTznPYX1r85j3cA+O+TYvjjPksjxKuAV1S29x0yXiUw/QbjR42ODN7bl/eeJizLSEmiUVsx9U84ocp37UFH0DenR3cSNIp977DjPGxRo8y0rPQ3xkOp1pT5U1m/oWkB4VvQOVO1kavPO2993PYt2T0mSvbqwyEq6Da1xT7Yss3ebV2AYCfiZAbkU/Q3szk9h1uDtnyfh89+Cqvngzs7Kxj7bbwN3n1F5R7acPo7LV8VuZZRnoL1uUvNx2DS2neZEEeGM/ezvNPYNSrfHLfSnFB1Bmqy6TmE2z+C5rb+OCbcHuTAAAAAElFTkSuQmCC") 0 0 / 96px;
+}
+
+/* Framed like the post covers: a band of static, then an orange line. */
+.framed {
+    border: 9px solid transparent;
+    padding: 1px;
+    background:
+        linear-gradient(#ff6b35, #ff6b35) padding-box,
+        var(--static) border-box;
+}
+
 .portrait {
     width: 100%;
     max-width: 200px;
@@ -726,7 +565,7 @@ a:visited {
    suppress the underline used in body text. */
 nav a,
 .toc a,
-.ledger-title,
+.post-list-title,
 h1 a, h2 a, h3 a, h4 a,
 .skip-link,
 footer a,
@@ -741,18 +580,9 @@ footer a:hover   { color: var(--ink); }
 
 nav a:visited,
 .toc a:visited,
-.ledger-title:visited,
+.post-list-title:visited,
 h1 a:visited, h2 a:visited, h3 a:visited, h4 a:visited {
     color: inherit;
-}
-
-/* External-link arrow inside article body */
-article a[href^="http"]:not([href*="erickcestari.dev"])::after {
-    content: "\2197";
-    font-size: 0.7em;
-    color: var(--muted);
-    margin-left: 0.15em;
-    vertical-align: 0.15em;
 }
 
 /* ---- Lists ---- */
@@ -829,7 +659,8 @@ article pre .hl-entity.hl-name.hl-type,
 article pre .hl-entity.hl-name.hl-class,
 article pre .hl-entity.hl-name.hl-namespace,
 article pre .hl-support.hl-type,
-article pre .hl-support.hl-class {
+article pre .hl-support.hl-class,
+article pre .hl-support.hl-constant.hl-scala {   /* any capitalized name, by its grammar */
     color: var(--hl-storage);
 }
 
@@ -920,7 +751,7 @@ article img {
 /* Cover art opens the post, above the title. */
 /* Whole and at its own shape: blog-gen gives the image its size, so its room
    is held before it loads, and post.js pads the wrapper to whole half-lines.
-   Covers drawn from prompts/blog-cover-prompt.md are golden rectangles. */
+   Covers drawn from prompts/blog-cover-prompt-1bit.md are golden rectangles. */
 .post-cover {
     margin-bottom: var(--line);
     padding-bottom: var(--snap, 0px);
@@ -1034,22 +865,29 @@ sup.footnote-reference a {
     padding: 0 0.15em;
 }
 
-/* ---- Ledger: every post as one numbered entry, like an advisory log ----
-   Number, title and date on the first line; what broke, how, where it stands
-   and the block height on the second. Cover art stays on the post itself. */
-.ledger {
+/* ---- Post list: every post as one numbered entry, like an advisory log ----
+   Beside a small copy of the cover: the title; what broke, how and where it
+   stands; the number, date and block height. */
+.post-list {
     list-style: none;
     margin-left: 0;
     border-bottom: var(--border) solid var(--rule);
 }
 
-.ledger-row {
+.post-list-row {
     display: grid;
-    /* 12 cells hold "block 1,000,000" at the smaller size. */
-    grid-template-columns: calc(3 * var(--cell)) 1fr calc(12 * var(--cell));
+    /* Leaves the titles on one line beside it. */
+    --cover: calc(9 * var(--line));
+    grid-template-columns: auto auto auto 1fr;
+    /* The outer rows take up the cover's extra height, so the text stays
+       together, centered beside it. */
+    grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas:
-        "no title date"
-        "no tags  block";
+        "cover .     .     ."
+        "cover title title title"
+        "cover tags  tags  tags"
+        "cover no    date  block"
+        "cover .     .     .";
     column-gap: var(--cell);
     align-items: baseline;
     padding: calc(var(--line) / 2 - var(--border)) 0 calc(var(--line) / 2);
@@ -1057,15 +895,15 @@ sup.footnote-reference a {
     position: relative;
 }
 
-/* ledger.js's tag filter hides rows; grid would otherwise outrank the attribute. */
-.ledger-row[hidden] {
+/* post-list.js's tag filter hides rows; grid would otherwise outrank the attribute. */
+.post-list-row[hidden] {
     display: none;
 }
 
-.ledger-no,
-.ledger-tags,
-.ledger-date,
-.ledger-block {
+.post-list-no,
+.post-list-tags,
+.post-list-date,
+.post-list-block {
     font-family: var(--mono);
     font-size: var(--fs-xs);
     line-height: var(--line);
@@ -1073,12 +911,18 @@ sup.footnote-reference a {
     color: var(--muted);
 }
 
-.ledger-no    { grid-area: no; }
-.ledger-tags  { grid-area: tags; }
-.ledger-date  { grid-area: date; text-align: right; }
-.ledger-block { grid-area: block; text-align: right; }
+.post-list-no    { grid-area: no; }
+.post-list-tags  { grid-area: tags; }
+.post-list-date  { grid-area: date; }
+.post-list-block { grid-area: block; }
 
-.ledger-title {
+.post-list-date::before,
+.post-list-block::before {
+    content: "\00b7";
+    margin-right: var(--cell);
+}
+
+.post-list-title {
     grid-area: title;
     font-size: var(--fs-base);
     font-weight: calc(600 + var(--weight-adjust));
@@ -1089,31 +933,31 @@ sup.footnote-reference a {
 
 /* The title is the row's link, stretched over the whole row so all of it
    stays clickable; the tags sit above the stretch as filter buttons. */
-.ledger-title::after {
+.post-list-title::after {
     content: "";
     position: absolute;
     inset: 0;
 }
 
-.ledger-title:focus-visible {
+.post-list-title:focus-visible {
     outline: none;
 }
 
-.ledger-row:has(.ledger-title:focus-visible) {
+.post-list-row:has(.post-list-title:focus-visible) {
     outline: 2px solid var(--accent-warm);
     outline-offset: 2px;
 }
 
 /* Inline-block, so an underlined tag does not underline its separator. */
-.ledger-tag + .ledger-tag::before {
+.post-list-tag + .post-list-tag::before {
     content: "\00b7";
     display: inline-block;
     margin: 0 0.55em;
     color: var(--muted);
 }
 
-/* As buttons (ledger.js): plain text until pointed at. */
-button.ledger-tag {
+/* As buttons (post-list.js): plain text until pointed at. */
+button.post-list-tag {
     position: relative;
     z-index: 1;
     padding: 0;
@@ -1126,14 +970,28 @@ button.ledger-tag {
     cursor: pointer;
 }
 
-button.ledger-tag:hover,
-button.ledger-tag[aria-pressed="true"] {
+button.post-list-tag:hover,
+button.post-list-tag[aria-pressed="true"] {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
+/* The drawing alone: the cover's static border and frame line, within 6% of its
+   width on every side, are clipped off and pulled out of the layout. */
+.post-list-cover {
+    --edge: calc(0.06 * var(--cover));
+    grid-area: cover;
+    align-self: center;
+    width: var(--cover);
+    max-width: none;   /* its column is narrower, by the clipped edges */
+    height: auto;
+    margin: calc(-1 * var(--edge));
+    margin-right: calc(var(--cell) - var(--edge));
+    clip-path: inset(var(--edge));
+}
+
 /* "showing eclair: 1 of 4 [x clear]" above a filtered list. */
-.ledger-filter {
+.post-list-filter {
     margin: 0;
     line-height: var(--line);
     font-family: var(--mono);
@@ -1141,12 +999,12 @@ button.ledger-tag[aria-pressed="true"] {
     color: var(--muted);
 }
 
-.ledger-filter:empty,
-.ledger-filter[hidden] {
+.post-list-filter:empty,
+.post-list-filter[hidden] {
     display: none;
 }
 
-.ledger-filter-clear {
+.post-list-filter-clear {
     padding: 0;
     border: none;
     background: none;
@@ -1155,147 +1013,100 @@ button.ledger-tag[aria-pressed="true"] {
     cursor: pointer;
 }
 
-.ledger-filter-clear::before { content: "["; color: var(--muted); }
-.ledger-filter-clear::after  { content: "]"; color: var(--muted); }
+.post-list-filter-clear::before { content: "["; color: var(--muted); }
+.post-list-filter-clear::after  { content: "]"; color: var(--muted); }
 
-.ledger-status.is-fixed { color: var(--ok); }
-.ledger-status.is-open  { color: var(--accent); }
+.post-list-status.is-fixed { color: var(--ok); }
+.post-list-status.is-open  { color: var(--accent); }
 
-.ledger-row:hover .ledger-no,
-.ledger-row:has(.ledger-title:focus-visible) .ledger-no {
+.post-list-row:hover .post-list-no,
+.post-list-row:has(.post-list-title:focus-visible) .post-list-no {
     color: var(--accent);
 }
 
 /* A terminal cursor hangs left of the row under the pointer, outside the
    grid so nothing shifts. */
-.ledger-no {
-    position: relative;
-}
-
-.ledger-row:hover .ledger-no::before,
-.ledger-row:has(.ledger-title:focus-visible) .ledger-no::before {
+.post-list-row:hover::before,
+.post-list-row:has(.post-list-title:focus-visible)::before {
     content: ">";
     position: absolute;
+    top: 50%;
     right: calc(100% + 0.6em);
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
     color: var(--accent);
 }
 
-.ledger-row:hover .ledger-title,
-.ledger-row:has(.ledger-title:focus-visible) .ledger-title {
+.post-list-row:hover .post-list-title,
+.post-list-row:has(.post-list-title:focus-visible) .post-list-title {
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, var(--accent) 65%, transparent);
     text-underline-offset: 3px;
 }
 
-/* ---- Bookshelf: CSS 3D books ----
-   Each book is a box turned in space: the cover image is the front face,
-   a back face + left spine are painted in the per-book --color. Set --color
-   (and optionally --cover-bg) inline per book. Every book is --h tall and as
-   wide as its cover, from the img's width and height; --slot fits the widest. */
-.shelf {
-    --slot: 160px;
+/* ---- Books ----
+   Covers in a grid, the title and author under each. The book being read is
+   larger, with its text beside it, in the portrait's frame; the others get the
+   frame when hovered. */
+.books {
     list-style: none;
-    margin-left: 0;
+    margin: 0 0 calc(1.5 * var(--line));
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--slot), 1fr));
-    gap: var(--space-5);
-    padding: var(--space-4) 0;
-    perspective: 1600px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--line) calc(2 * var(--cell));
 }
-.book-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: var(--slot);
-    text-align: center;
-}
-.book {
-    --h: 192px;
-    --d: 26px;                    /* book thickness */
-    --color: #555;               /* spine + back cover */
-    position: relative;
-    height: var(--h);
-    transform-style: preserve-3d;
-    transform: rotateY(26deg);
-    transition: transform var(--transition-long);
-}
-.book-card:hover .book,
-.book-card:focus-within .book {
-    transform: rotateY(8deg);
-}
-/* front face: the cover image */
-.book__cover {
-    position: relative;
+
+.book { margin: 0; }
+
+/* The frame's room is always held, and hangs outside the column. */
+.book img {
     display: block;
     width: auto;
-    height: var(--h);
-    background: var(--color);     /* shown if the image is missing/transparent */
-    transform: translateZ(calc(var(--d) / 2));
-    border: 2px solid var(--rule);
-    border-radius: 1px 3px 3px 1px;
-    box-shadow: 0 8px 22px rgba(20, 14, 5, 0.45);
+    max-width: none;
+    height: 190px;
+    margin-left: -9px;
+    border-width: 8px;
 }
-/* back cover */
-.book::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: var(--h);
-    background: var(--color);
-    transform: translateZ(calc(var(--d) / -2));
-    border-radius: 1px 3px 3px 1px;
-    filter: brightness(0.8);
-}
-/* left spine, joining front and back along the left edge */
-.book::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--d);
-    height: var(--h);
-    background: var(--color);
-    transform-origin: left center;
-    transform: translateZ(calc(var(--d) / 2)) rotateY(90deg);
-    box-shadow: inset 0 0 14px rgba(20, 14, 5, 0.4);
-    filter: brightness(0.92);
-}
-.book-card__meta {
-    margin-top: 1.2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-.book-card .book-title {
-    font-family: var(--text);
-    color: var(--ink);
-    line-height: var(--lh-snug);
-}
-.book-card .author {
-    font-family: var(--text);
-    font-style: italic;
+
+.books:not(.books-current) .book:not(:hover) img { background: none; }
+
+.book-title,
+.book-author {
+    display: block;
     font-size: var(--fs-xs);
-    line-height: var(--lh-snug);
-    color: var(--muted);
-    /* Keep long author lists from ballooning the card */
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
 }
-.book-card .fmt {
-    font-family: var(--text);
-    font-size: var(--fs-xs);
+
+.book-title {
+    margin-top: 4px;
     font-weight: calc(600 + var(--weight-adjust));
-    text-transform: uppercase;
-    letter-spacing: var(--label-tracking);
+    line-height: 20px;
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+.book-author {
+    margin-top: 4px;
+    line-height: 18px;
     color: var(--muted);
 }
-@media (prefers-reduced-motion: reduce) {
-    .book { transition: none; }
+
+.books-current { display: block; }
+
+.books-current .book {
+    display: flex;
+    align-items: center;
+    gap: calc(4 * var(--cell));
+}
+
+.books-current img {
+    height: 250px;
+    margin-left: 0;
+}
+
+.books-current .book-title {
+    font-size: var(--fs-md);
+    line-height: var(--line);
 }
 
 /* ---- Post meta (date + reading time) ---- */
@@ -1499,10 +1310,10 @@ button.ledger-tag[aria-pressed="true"] {
        stays put. */
     .toc {
         position: fixed;
-        top: var(--space-5);
+        top: var(--space-4);
         left: calc(50% + var(--measure) / 2 + var(--space-5) - 1.2em);
         width: calc(var(--measure) / 2.618 + 1.2em);
-        max-height: calc(100vh - 2 * var(--space-5));
+        max-height: calc(100vh - 2 * var(--space-4));
         overflow-y: auto;
         margin-bottom: 0;
         padding: 0 0 0 1.2em;
@@ -1775,7 +1586,7 @@ article .toy-status {
 .chip8-error {
     font-family: var(--mono);
     font-size: var(--fs-base);
-    color: var(--hl-invalid);
+    color: var(--ink);
     overflow-wrap: anywhere;   /* it may name a long path */
 }
 
@@ -1895,9 +1706,8 @@ article .hp-privacy-title {
     font-size: var(--fs-base);
 }
 
-/* Per-day stacked columns. Series hues turn from the accent by the golden
-   angle at one lightness and chroma, so none outweighs another, and each
-   clears 3:1 on the paper; the folded tail stays a quiet neutral. */
+/* Per-day stacked columns: greys that step away from the ink, so the busiest
+   trap is the strongest. */
 .hp-chart {
     --hp-axis: 3.25rem;
     position: relative;
@@ -1906,10 +1716,10 @@ article .hp-privacy-title {
     font-size: var(--fs-xs);
 }
 
-.hp-s1    { background: light-dark(oklch(58% 0.095 205), oklch(70% 0.115 205)); }
-.hp-s2    { background: light-dark(oklch(58% 0.095 342.5), oklch(70% 0.115 342.5)); }
-.hp-s3    { background: light-dark(oklch(58% 0.095 120), oklch(70% 0.115 120)); }
-.hp-other { background: light-dark(#cbc2b2, #4a453e); }
+.hp-s1    { background: light-dark(#1c1c1c, #ededed); }
+.hp-s2    { background: light-dark(#6b6b6b, #a6a6a6); }
+.hp-s3    { background: light-dark(#a3a3a3, #6b6b6b); }
+.hp-other { background: light-dark(#d6d6d6, #383838); }
 
 article .hp-legend {
     display: flex;
@@ -2070,10 +1880,6 @@ article .hp-table {
     color: var(--muted);
 }
 
-.hp-bots .chip8-screen {
-    margin-block: var(--line) calc(var(--line) / 2);
-}
-
 .hp-trap {
     padding: 0;
     border: none;
@@ -2138,29 +1944,36 @@ article .hp-bait pre {
     font-variant-numeric: tabular-nums;
 }
 
-/* ---- Footer: provenance block (pgp, bitcoin, email) and the key's
-   randomart ---- */
+/* ---- Footer: provenance block (pgp, bitcoin, email), then the fortune
+   beside the badges ---- */
 footer {
+    /* Pushed as low as the body goes, so a short page still ends with it. */
+    position: sticky;
+    top: 100vh;
+    margin-top: var(--band-gap);
     font-family: var(--mono);
     font-size: var(--fs-xs);
     letter-spacing: 0.02em;
     color: var(--muted);
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--space-4);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
     line-height: var(--lh-base);
 }
 
 .badges {
     display: flex;
-    flex-direction: column;
     gap: 0.4rem;
+    margin-left: auto;   /* stays right when there is no fortune (no script) */
 }
 
-/* Randomart, ssh-keygen style: the PGP key's in the footer, and each post's
-   own stamp at its end, both drawn by blog-gen. */
-.key-art,
+.badges img {
+    display: block;
+}
+
+/* Randomart, ssh-keygen style: each post's own stamp at its end, drawn by
+   blog-gen. */
 article pre.stamp {
     font-family: var(--mono);
     font-size: var(--fs-xs);
@@ -2178,12 +1991,12 @@ article pre.stamp {
     margin: var(--space-5) 0 0 auto;
 }
 
-.identity > div {
-    margin-bottom: 0.2rem;
-}
-
-.identity > div:last-child {
-    margin-bottom: 0;
+/* The short entries share a line; the address takes its own. */
+.identity {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem var(--space-4);
 }
 
 .identity code {
@@ -2293,57 +2106,23 @@ article pre.stamp {
 }
 
 /* ---- `$ fortune` in the footer (footer.js) ---- */
-/* Under the contact lines. Contained, so a long quote wraps to the column's
-   width instead of widening it into the key art. */
 .fortune {
-    margin-top: var(--space-3);
-    contain: inline-size;
-    font-family: var(--mono);
-    font-size: var(--fs-xs);
-    line-height: var(--lh-base);
-    color: var(--muted);
-}
-
-.fortune::before {
-    content: "$ fortune";
-    display: block;
-    margin-bottom: 0.35rem;
+    flex: 1;
 }
 
 .fortune p {
-    max-width: 64ch;
     color: var(--ink-2);
 }
 
+/* Beside the quote when it fits, else whole on the next line. */
 .fortune cite {
-    display: block;
-    margin-top: 0.2rem;
-    padding-left: 4ch;
+    display: inline-block;
     font-style: normal;
     color: var(--muted);
 }
 
 .fortune cite::before {
     content: "-- ";
-}
-
-/* ---- The keyboard shortcuts box, on "?" (keys.js) ---- */
-.keys-help {
-    margin: auto;
-    padding: 1rem 1.25rem;
-    border: none;
-    background: var(--bg);
-    color: var(--ink-2);
-}
-
-.keys-help::backdrop {
-    background: color-mix(in oklab, var(--bg) 70%, transparent);
-}
-
-.keys-help pre {
-    font-family: var(--mono);
-    font-size: var(--fs-base);
-    line-height: 1.3;
 }
 
 /* ---- A finding at a glance: blog-gen's advisory box under the post meta ---- */
@@ -2562,6 +2341,12 @@ article img.is-zoomable {
     content: "# ";
 }
 
+/* The narrowest phones: two covers and their frames have to fit. */
+@media (max-width: 360px) {
+    .books .book img { height: 150px; }
+    .books-current .book { gap: calc(2 * var(--cell)); }
+}
+
 @media (max-width: 600px) {
     /* Small text a little larger on phones, where 11px strains; the side
        gutters drop a step. */
@@ -2588,18 +2373,6 @@ article img.is-zoomable {
     }
 
     /* Whole half-lines tall, so the bio below stays on the grid. */
-    .portrait {
-        width: calc(8.5 * var(--line));
-    }
-
-    header {
-        margin-bottom: var(--space-5);
-    }
-
-    main {
-        margin-bottom: var(--space-5);
-    }
-
     /* Name and theme toggle share the first line; the links get the second
        to themselves, so adding a tab never pushes the toggle onto a third. */
     header nav {
@@ -2623,21 +2396,30 @@ article img.is-zoomable {
         gap: var(--space-4);
     }
 
+    .portrait {
+        width: calc(8.5 * var(--line));
+    }
+
     .section-label {
         margin-top: calc(1.5 * var(--line));
     }
 
-    .ledger-row {
-        grid-template-columns: calc(3 * var(--cell)) auto 1fr;
+    .books { grid-template-columns: repeat(2, 1fr); }
+    .books-current img { height: 190px; }
+    .books-current .book-title { font-size: var(--fs-base); }
+
+    .post-list-row {
+        --cover: calc(5 * var(--line));
+        grid-template-columns: auto auto 1fr auto;
+        grid-template-rows: none;
         grid-template-areas:
-            "no title title"
-            "no tags  tags"
-            "no date  block";
+            "title title title cover"
+            "tags  tags  tags  cover"
+            "no    date  block cover";
     }
 
-    .ledger-date,
-    .ledger-block {
-        text-align: left;
+    .post-list-cover {
+        margin-right: calc(-1 * var(--edge));
     }
 
     .hp-total-value {
@@ -2693,10 +2475,12 @@ article img.is-zoomable {
         padding-top: 0;
     }
 
-    footer {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-3);
+    .fortune {
+        flex-basis: 100%;
+    }
+
+    .badges {
+        margin-left: 0;
     }
 
     article > .post-meta + p::first-letter,
@@ -2710,7 +2494,7 @@ article img.is-zoomable {
 @media print {
     :root {
         --bg:        #ffffff;
-        --bg-2:      #f5f2ec;
+        --bg-2:      #f5f5f5;
         --paper:     #ffffff;
         --fg:        #000000;
         --ink:       #000000;
@@ -2720,9 +2504,7 @@ article img.is-zoomable {
         --rule:      #cccccc;
         --rule-soft: #dddddd;
         --link:      #000000;
-        --code-bg:   #f5f2ec;
-        --scene-stars: 0;
-        --scene-grain: 0;
+        --code-bg:   #f5f5f5;
 
         /* Syntax colour does not survive a grayscale printer; comments stay
            lighter and italic, everything else is plain black. */
@@ -2736,7 +2518,7 @@ article img.is-zoomable {
         --hl-invalid:  #000000;
     }
 
-    html::before, html::after, body::before {
+    html::before {
         display: none;
     }
 
@@ -2748,8 +2530,8 @@ article img.is-zoomable {
     }
 
     header, footer, nav, .toc, .read-progress, .to-top, .toast, .copy,
-    .post-nav, .resume, .ledger-filter,
-    .fortune, .keys-help, .toy {
+    .post-nav, .resume, .post-list-filter,
+    .fortune, .toy {
         display: none;
     }
 

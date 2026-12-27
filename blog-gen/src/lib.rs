@@ -21,10 +21,9 @@ use highlight::Highlighter;
 const SITE_URL: &str = "https://erickcestari.dev";
 
 /// The OpenPGP key served as `static/pubkey.asc`, as `gpg --show-keys` prints
-/// it: the footer shows its key ID and draws its v4 fingerprint as randomart.
-/// Update both if the key is ever replaced.
+/// it: the footer shows its key ID and copies the whole fingerprint. Update it
+/// if the key is ever replaced.
 const PGP_FINGERPRINT: &str = "39F3D7C48189D82E376E8D699EC822F60450C8E9";
-const PGP_ALGORITHM: &str = "ed25519";
 
 /// Pages that are pure layout: no data to interpolate beyond the shared chrome.
 const STATIC_PAGES: [&str; 2] = ["books.html", "honeypot.html"];
@@ -34,7 +33,7 @@ struct Post {
     title: String,
     date: String,
     description: String,
-    /// Ledger columns: what was broken, how, and where it stands now
+    /// Post list columns: what was broken, how, and where it stands now
     /// ("fixed in v0.14.1", "open"). Empty for posts that are not findings.
     target: String,
     bug: String,
@@ -50,15 +49,17 @@ struct Post {
     /// Publication order, 1 for the oldest post.
     number: usize,
     /// The post's cover art, if the post directory ships one.
-    cover: Option<Cover>,
+    cover: Option<Image>,
+    /// The large copy of the cover that link previews show, if there is one.
+    card: Option<Image>,
     html: String,
     toc: String,
     reading_time: u32,
 }
 
-/// A cover's file name, and its pixel size when `imagesize` reads the format,
-/// so the page holds the cover's room before it loads.
-struct Cover {
+/// An image's file name, and its pixel size when `imagesize` reads the format,
+/// so the page holds its room before it loads.
+struct Image {
     file: String,
     size: Option<(u32, u32)>,
 }
@@ -147,11 +148,11 @@ pub fn generate(root: &Path) -> Result<usize, String> {
     let bare_posts: Vec<&Post> = posts.iter().map(|(p, _)| p).collect();
     write(
         &out_dir.join("index.html"),
-        render_ledger(&list_tmpl, &bare_posts),
+        render_post_list(&list_tmpl, &bare_posts),
     )?;
     write(
         &static_dir.join("index.html"),
-        render_ledger(&home_tmpl, &bare_posts),
+        render_post_list(&home_tmpl, &bare_posts),
     )?;
     write(
         &static_dir.join("index.txt"),
@@ -210,32 +211,20 @@ impl Layout {
     }
 }
 
-/// Fills in the fingerprint, key ID and randomart of the site's PGP key.
+/// Fills in the fingerprint and key ID of the site's PGP key.
 fn render_footer(tmpl: &str) -> String {
-    let fingerprint = hex_bytes(PGP_FINGERPRINT);
-    let art = randomart::draw(&fingerprint, PGP_ALGORITHM, "SHA1");
     tmpl.replace("{{pgp_fingerprint}}", PGP_FINGERPRINT)
         .replace(
             "{{pgp_keyid}}",
             &PGP_FINGERPRINT[PGP_FINGERPRINT.len() - 16..],
         )
-        .replace("{{pgp_art}}", &escape_html(&art))
 }
 
 /// A post's randomart, drawn from the SHA-256 of its slug: titles get edited,
 /// the slug is the post's identity.
 fn post_stamp(p: &Post) -> String {
     let digest = Sha256::digest(p.slug.as_bytes());
-    randomart::draw(&digest, &format!("LEDGER {:03}", p.number), "SHA256")
-}
-
-/// Decodes a hex string known at compile time; anything else is a typo here.
-fn hex_bytes(hex: &str) -> Vec<u8> {
-    assert!(hex.len().is_multiple_of(2), "odd-length hex: {hex}");
-    (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex digit"))
-        .collect()
+    randomart::draw(&digest, &format!("POST {:03}", p.number), "SHA256")
 }
 
 fn read(path: &Path) -> Result<String, String> {
@@ -253,15 +242,14 @@ fn parse_post(
     hl: &Highlighter,
 ) -> Result<Post, String> {
     let raw = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    parse_source(&raw, default_slug, asset_dir.and_then(find_cover), hl)
+    let mut post = parse_source(&raw, default_slug, hl)?;
+    post.cover = asset_dir.and_then(|dir| find_image(dir, "cover"));
+    post.card = asset_dir.and_then(|dir| find_image(dir, "card"));
+    Ok(post)
 }
 
-fn parse_source(
-    raw: &str,
-    default_slug: &str,
-    cover: Option<Cover>,
-    hl: &Highlighter,
-) -> Result<Post, String> {
+/// The post as written; its images are found by `parse_post`.
+fn parse_source(raw: &str, default_slug: &str, hl: &Highlighter) -> Result<Post, String> {
     let (meta, body) = split_frontmatter(raw);
 
     let mut title = String::new();
@@ -330,16 +318,17 @@ fn parse_source(
         reported,
         block,
         number: 0,
-        cover,
+        cover: None,
+        card: None,
         html: html_out,
         toc,
         reading_time,
     })
 }
 
-/// A post's cover is any image in its directory named `cover.*` or `*-cover.*`;
+/// The image in a post's directory named `{role}.*` or `*-{role}.*`;
 /// `copy_assets` already ships it next to the rendered page.
-fn find_cover(dir: &Path) -> Option<Cover> {
+fn find_image(dir: &Path, role: &str) -> Option<Image> {
     const IMAGE_EXTS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "avif", "gif"];
 
     let mut names: Vec<String> = fs::read_dir(dir)
@@ -353,18 +342,18 @@ fn find_cover(dir: &Path) -> Option<Cover> {
                 return None;
             }
             let stem = path.file_stem()?.to_str()?;
-            let is_cover = stem == "cover" || stem.ends_with("-cover");
-            is_cover.then(|| path.file_name()?.to_str().map(str::to_string))?
+            let matches = stem == role || stem.ends_with(&format!("-{role}"));
+            matches.then(|| path.file_name()?.to_str().map(str::to_string))?
         })
         .collect();
 
-    // Directory order is arbitrary; sort so a second cover never flips the pick.
+    // Directory order is arbitrary; sort so a second match never flips the pick.
     names.sort();
     let file = names.into_iter().next()?;
     let size = fs::read(dir.join(&file))
         .ok()
         .and_then(|bytes| imagesize::size(&bytes));
-    Some(Cover { file, size })
+    Some(Image { file, size })
 }
 
 fn estimate_reading_minutes(body: &str) -> u32 {
@@ -654,11 +643,17 @@ fn humanize_date(iso: &str) -> String {
     }
 }
 
-/// Site-absolute path to a post's cover, e.g. `/blog/my-post/my-post-cover.png`.
-fn cover_path(p: &Post) -> Option<String> {
-    p.cover
-        .as_ref()
-        .map(|cover| format!("/blog/{}/{}", p.slug, cover.file))
+/// Site-absolute path to a post's image, e.g. `/blog/my-post/my-post-cover.webp`.
+fn image_path(p: &Post, image: &Image) -> String {
+    format!("/blog/{}/{}", p.slug, image.file)
+}
+
+/// The `src`, empty `alt` and, when known, size attributes of a post's image.
+fn image_attrs(p: &Post, image: &Image) -> String {
+    let size = image.size.map_or(String::new(), |(w, h)| {
+        format!(" width=\"{w}\" height=\"{h}\"")
+    });
+    format!("src=\"{}\" alt=\"\"{size}", image_path(p, image))
 }
 
 /// 969369 -> "969,369", the way block explorers print heights.
@@ -674,8 +669,8 @@ fn group_thousands(n: u64) -> String {
     out
 }
 
-/// Whether a finding is closed: "fixed" or "open". The ledger and the
-/// advisory box both colour by it, and the ledger filters on it.
+/// Whether a finding is closed: "fixed" or "open". The post list and the
+/// advisory box both colour by it, and the post list filters on it.
 fn status_state(status: &str) -> &'static str {
     if status.starts_with("fixed") {
         "fixed"
@@ -769,26 +764,22 @@ fn render_post(tmpl: &str, p: &Post, older: Option<&Post>, newer: Option<&Post>)
             group_thousands(h)
         )
     });
-    let cover = cover_path(p);
     // Decorative: the title right below it already names the post. Its size,
     // when known, holds its room at its own shape; the wrapper is what post.js
     // pads onto the baseline grid.
-    let cover_tag = cover.as_ref().map_or(String::new(), |src| {
-        let size = p
-            .cover
-            .as_ref()
-            .and_then(|c| c.size)
-            .map_or(String::new(), |(w, h)| format!(" width=\"{w}\" height=\"{h}\""));
+    let cover_tag = p.cover.as_ref().map_or(String::new(), |cover| {
         format!(
-            "<div class=\"post-cover\"><img src=\"{src}\" alt=\"\"{size} fetchpriority=\"high\" decoding=\"async\"></div>"
+            "<div class=\"post-cover\"><img {} fetchpriority=\"high\" decoding=\"async\"></div>",
+            image_attrs(p, cover)
         )
     });
-    // Social cards fall back to the portrait for posts that ship no cover.
-    let og_image = cover.as_ref().map_or_else(
+    // Link previews take the large copy, else the cover, else the portrait.
+    let card = p.card.as_ref().or(p.cover.as_ref());
+    let og_image = card.map_or_else(
         || format!("{SITE_URL}/profile.webp"),
-        |src| format!("{SITE_URL}{src}"),
+        |image| format!("{SITE_URL}{}", image_path(p, image)),
     );
-    let twitter_card = if cover.is_some() {
+    let twitter_card = if card.is_some() {
         "summary_large_image"
     } else {
         "summary"
@@ -814,37 +805,44 @@ fn render_post(tmpl: &str, p: &Post, older: Option<&Post>, newer: Option<&Post>)
 
 /// One row per post, newest first, numbered in publication order like entries
 /// in an advisory log: what broke, how, where it stands, and when.
-fn render_ledger(tmpl: &str, posts: &[&Post]) -> String {
-    let mut rows = String::from("<ol class=\"ledger\">\n");
+fn render_post_list(tmpl: &str, posts: &[&Post]) -> String {
+    let mut rows = String::from("<ol class=\"post-list\">\n");
     for p in posts {
         let mut tags: Vec<String> = [&p.target, &p.bug]
             .into_iter()
             .filter(|t| !t.is_empty())
             .map(|t| {
                 let t = escape_html(t);
-                format!("<span class=\"ledger-tag\" data-tag=\"{t}\">{t}</span>")
+                format!("<span class=\"post-list-tag\" data-tag=\"{t}\">{t}</span>")
             })
             .collect();
         if !p.status.is_empty() {
             // Filtered by state, so "fixed in v0.14.1" and "fixed in v25.09" group.
             let state = status_state(&p.status);
             tags.push(format!(
-                "<span class=\"ledger-tag ledger-status is-{state}\" data-tag=\"{state}\">{}</span>",
+                "<span class=\"post-list-tag post-list-status is-{state}\" data-tag=\"{state}\">{}</span>",
                 escape_html(&p.status)
             ));
         }
         let block = p.block.map_or(String::new(), |h| {
             format!(
-                "\n                    <span class=\"ledger-block\">block {}</span>",
+                "\n                    <span class=\"post-list-block\">block {}</span>",
                 group_thousands(h)
             )
         });
+        // Decorative, as on the post itself: the title beside it names the post.
+        let cover = p.cover.as_ref().map_or(String::new(), |image| {
+            format!(
+                "\n                    <img class=\"post-list-cover\" {} loading=\"lazy\">",
+                image_attrs(p, image)
+            )
+        });
         rows.push_str(&format!(
-            "                <li class=\"ledger-row\">
-                    <span class=\"ledger-no\">{number:03}</span>
-                    <a class=\"ledger-title\" href=\"/blog/{slug}/\">{title}</a>
-                    <span class=\"ledger-tags\">{tags}</span>
-                    <time class=\"ledger-date\" datetime=\"{date}\">{date}</time>{block}
+            "                <li class=\"post-list-row\">
+                    <span class=\"post-list-no\">{number:03}</span>
+                    <a class=\"post-list-title\" href=\"/blog/{slug}/\">{title}</a>
+                    <span class=\"post-list-tags\">{tags}</span>
+                    <time class=\"post-list-date\" datetime=\"{date}\">{date}</time>{block}{cover}
                 </li>\n",
             slug = p.slug,
             number = p.number,
@@ -983,7 +981,7 @@ mod tests {
     use super::*;
 
     fn post(source: &str) -> Result<Post, String> {
-        parse_source(source, "slug", None, &Highlighter::new())
+        parse_source(source, "slug", &Highlighter::new())
     }
 
     const FINDING: &str = "---\ntitle: Crashing a <node>\ndate: 2026-09-30\n\
@@ -992,7 +990,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     #[test]
     fn a_cover_holds_its_own_size() {
         let mut p = post(FINDING).unwrap();
-        p.cover = Some(Cover {
+        p.cover = Some(Image {
             file: "c-cover.jpg".into(),
             size: Some((1734, 907)),
         });
@@ -1007,6 +1005,34 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     }
 
     #[test]
+    fn link_previews_prefer_the_card_to_the_cover() {
+        let image = |file: &str| {
+            Some(Image {
+                file: file.into(),
+                size: None,
+            })
+        };
+        let mut p = post(FINDING).unwrap();
+        p.cover = image("c-cover.webp");
+        assert!(render_post("{{og_image}}", &p, None, None).ends_with("/blog/slug/c-cover.webp"));
+        p.card = image("c-card.png");
+        assert!(render_post("{{og_image}}", &p, None, None).ends_with("/blog/slug/c-card.png"));
+    }
+
+    #[test]
+    fn a_post_list_row_shows_the_cover() {
+        let mut p = post(FINDING).unwrap();
+        assert!(!render_post_list("{{items}}", &[&p]).contains("<img"));
+        p.cover = Some(Image {
+            file: "c-cover.webp".into(),
+            size: Some((800, 494)),
+        });
+        assert!(render_post_list("{{items}}", &[&p]).contains(
+            "<img class=\"post-list-cover\" src=\"/blog/slug/c-cover.webp\" alt=\"\" width=\"800\" height=\"494\" loading=\"lazy\">"
+        ));
+    }
+
+    #[test]
     fn heights_are_grouped_by_thousands() {
         assert_eq!(group_thousands(0), "0");
         assert_eq!(group_thousands(999), "999");
@@ -1016,7 +1042,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     }
 
     #[test]
-    fn ledger_fields_come_from_the_frontmatter() {
+    fn post_list_fields_come_from_the_frontmatter() {
         let p = post(FINDING).unwrap();
         assert_eq!(p.target, "eclair");
         assert_eq!(p.bug, "OOM");
@@ -1034,27 +1060,27 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     }
 
     #[test]
-    fn a_ledger_row_shows_number_findings_and_block() {
+    fn a_post_list_row_shows_number_findings_and_block() {
         let mut p = post(FINDING).unwrap();
         p.number = 4;
-        let html = render_ledger("{{items}}", &[&p]);
-        assert!(html.contains("<span class=\"ledger-no\">004</span>"));
+        let html = render_post_list("{{items}}", &[&p]);
+        assert!(html.contains("<span class=\"post-list-no\">004</span>"));
         assert!(html.contains(
-            "<a class=\"ledger-title\" href=\"/blog/slug/\">Crashing a &lt;node&gt;</a>"
+            "<a class=\"post-list-title\" href=\"/blog/slug/\">Crashing a &lt;node&gt;</a>"
         ));
         assert!(html.contains("data-tag=\"eclair\">eclair</span>"));
         assert!(html.contains("data-tag=\"OOM\">OOM</span>"));
-        assert!(html.contains("ledger-status is-fixed\" data-tag=\"fixed\">fixed in v0.14.1"));
-        assert!(html.contains("<span class=\"ledger-block\">block 969,369<"));
+        assert!(html.contains("post-list-status is-fixed\" data-tag=\"fixed\">fixed in v0.14.1"));
+        assert!(html.contains("<span class=\"post-list-block\">block 969,369<"));
     }
 
     #[test]
     fn an_essay_row_has_no_status_or_block() {
         let p = post("---\ntitle: Notes\ndate: 2026-01-01\n---\nBody.\n").unwrap();
-        let html = render_ledger("{{items}}", &[&p]);
-        assert!(html.contains("<span class=\"ledger-tags\"></span>"));
-        assert!(!html.contains("ledger-status"));
-        assert!(!html.contains("ledger-block"));
+        let html = render_post_list("{{items}}", &[&p]);
+        assert!(html.contains("<span class=\"post-list-tags\"></span>"));
+        assert!(!html.contains("post-list-status"));
+        assert!(!html.contains("post-list-block"));
     }
 
     const DISCLOSED: &str = "---\ntitle: Crashing a node\ndate: 2026-09-30\n\
@@ -1117,11 +1143,12 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
     }
 
     #[test]
-    fn the_footer_shows_the_key_id_and_its_randomart() {
-        let html = render_footer("{{pgp_fingerprint}} 0x{{pgp_keyid}} <pre>{{pgp_art}}</pre>");
-        assert!(html.starts_with("39F3D7C48189D82E376E8D699EC822F60450C8E9 0x9EC822F60450C8E9 "));
-        assert!(html.contains("+----[ed25519]----+"));
-        assert!(html.contains("+-----[SHA1]------+"));
+    fn the_footer_shows_the_key_id() {
+        let html = render_footer("{{pgp_fingerprint}} 0x{{pgp_keyid}}");
+        assert_eq!(
+            html,
+            "39F3D7C48189D82E376E8D699EC822F60450C8E9 0x9EC822F60450C8E9"
+        );
     }
 
     #[test]
@@ -1130,7 +1157,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
         a.number = 4;
         let mut b = post(FINDING).unwrap();
         b.slug = "another-slug".into();
-        assert!(post_stamp(&a).starts_with("+--[LEDGER 004]---+"));
+        assert!(post_stamp(&a).starts_with("+---[POST 004]----+"));
         assert_ne!(post_stamp(&a), post_stamp(&b));
     }
 
@@ -1152,7 +1179,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
     #[test]
     fn anything_but_fixed_is_marked_open() {
         let open = FINDING.replace("status: fixed in v0.14.1", "status: open");
-        let html = render_ledger("{{items}}", &[&post(&open).unwrap()]);
-        assert!(html.contains("ledger-status is-open\" data-tag=\"open\">open"));
+        let html = render_post_list("{{items}}", &[&post(&open).unwrap()]);
+        assert!(html.contains("post-list-status is-open\" data-tag=\"open\">open"));
     }
 }

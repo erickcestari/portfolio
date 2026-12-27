@@ -29,7 +29,7 @@ function mutate(text, flips) {
 }
 
 function flickerOnArrival(row) {
-    const title = row.querySelector(".ledger-title");
+    const title = row.querySelector(".post-list-title");
     const text = title.firstChild;
     if (!(text instanceof Text)) return;
     const original = text.data;
@@ -59,7 +59,7 @@ function flickerOnArrival(row) {
 /** The tags as buttons: blog-gen writes them as text, so they read as plain
  *  labels where this script does not run. */
 function tagButtons(rows) {
-    for (const tag of rows.flatMap((row) => [...row.querySelectorAll(".ledger-tag")])) {
+    for (const tag of rows.flatMap((row) => [...row.querySelectorAll(".post-list-tag")])) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = tag.className;
@@ -86,7 +86,7 @@ function filterBy(rows, tags, status) {
         if (active !== null) {
             const clear = document.createElement("button");
             clear.type = "button";
-            clear.className = "ledger-filter-clear";
+            clear.className = "post-list-filter-clear";
             clear.textContent = "x clear";
             clear.addEventListener("click", () => apply(null));
             status.replaceChildren(`showing ${active}: ${shown} of ${rows.length} `, clear);
@@ -107,15 +107,15 @@ function filterBy(rows, tags, status) {
     apply(new URLSearchParams(location.search).get("tag"));
 }
 
-const rows = [...document.querySelectorAll(".ledger-row")];
+const rows = [...document.querySelectorAll(".post-list-row")];
 rows.forEach(flickerOnArrival);
 
-const list = document.querySelector(".ledger");
+const list = document.querySelector(".post-list");
 if (list) {
     tagButtons(rows);
     const status = document.createElement("p");
-    status.className = "ledger-filter";
+    status.className = "post-list-filter";
     status.setAttribute("role", "status");
     list.before(status);
-    filterBy(rows, [...list.querySelectorAll(".ledger-tag")], status);
+    filterBy(rows, [...list.querySelectorAll(".post-list-tag")], status);
 }

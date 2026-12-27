@@ -1,10 +1,9 @@
-// The date behind the date-based touches: the moon's phase and Bitcoin's
-// anniversaries. `?sky-date=2009-01-03` in the URL pretends it is that day,
-// so an occasion can be checked on any other.
+// The date behind the Bitcoin anniversaries. `?date=2009-01-03` in the URL
+// pretends it is that day, so an occasion can be checked on any other.
 
-/** Now, or noon of the `sky-date` in the URL when it holds a valid date. */
+/** Now, or noon of the `date` in the URL when it holds a valid date. */
 export function now() {
-    const preview = new URLSearchParams(location.search).get("sky-date");
+    const preview = new URLSearchParams(location.search).get("date");
     if (preview && /^\d{4}-\d{2}-\d{2}$/.test(preview)) {
         const day = new Date(`${preview}T12:00:00`);
         if (!Number.isNaN(day.getTime())) return day;

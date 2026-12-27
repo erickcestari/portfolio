@@ -1,7 +1,7 @@
 //! The game of Tetris the honeypot's bots play without knowing: every catch
 //! presses one key, picked by what the bot was after. The tape is the presses
-//! in order. The `/honeypot` page replays it through the CHIP-8 emulator, which
-//! always turns the same tape into the same game.
+//! in order. The 404 page replays it through the CHIP-8 emulator, which always
+//! turns the same tape into the same game.
 
 /// Bounds what is saved and sent, whatever scanners do. A full tape is wound
 /// back, and the bots start again on an empty board.

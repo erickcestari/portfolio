@@ -1,5 +1,5 @@
 //! What the honeypot has caught, published as `/honeypot.json` for the page at
-//! `/honeypot`.
+//! `/honeypot`, and for the 404 page, where the bots play Tetris.
 //!
 //! Two records and a game, all bounded whatever scanners send:
 //! - per-day counts per trap for the last `DAYS` days, optionally saved to a
