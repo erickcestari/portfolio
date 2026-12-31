@@ -11,20 +11,32 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: portfolio
+    timeout-minutes: 30
     steps:
       - name: Deploy to server
-        uses: appleboy/ssh-action@823bd89e131d8d508129f9443cad5855e9ba96f0 # v1.2.4
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT }}
-          script: |
-            cd /home/github/portfolio
-            git fetch origin master
-            git reset --hard origin/master
-            cargo build --release
-            rustup target add wasm32-unknown-unknown
-            cargo build -p chip8-wasm --profile wasm --target wasm32-unknown-unknown
-            cp target/wasm32-unknown-unknown/wasm/chip8_wasm.wasm static/chip8/chip8.wasm
-            sudo systemctl restart portfolio.service
+        env:
+          SSH_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SERVER_USER }}
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_PORT: ${{ secrets.SERVER_PORT }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          # bash -e so a failed build never reaches the restart.
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
+            "$SSH_USER@$SSH_HOST" 'bash -se' <<'EOF'
+          cd /home/github/portfolio
+          git fetch origin master
+          git reset --hard origin/master
+          cargo build --release
+          rustup target add wasm32-unknown-unknown
+          cargo build -p chip8-wasm --profile wasm --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/wasm/chip8_wasm.wasm static/chip8/chip8.wasm
+          sudo systemctl restart portfolio.service
+          EOF
