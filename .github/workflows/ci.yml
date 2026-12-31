@@ -22,13 +22,13 @@ jobs:
           persist-credentials: false
 
       - name: setup rust
-        uses: dtolnay/rust-toolchain@b95584d8105b9ab200e15821fa671848cf2b7017 # nightly
-        with:
-          components: clippy, rustfmt
-          targets: wasm32-unknown-unknown
+        run: |
+          rustup toolchain install nightly --profile minimal \
+            --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default nightly
 
       - name: setup just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v3
+        run: sudo apt-get update && sudo apt-get install -y just
 
       - name: rust cache
         uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
