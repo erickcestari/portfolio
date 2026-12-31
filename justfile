@@ -18,6 +18,10 @@ build:
 blog:
     cargo run -p blog-gen --release
 
+# Turn a generated image into a post's cover and card, e.g. `just cover image.png ping-flood-oom ping-flood`
+cover image slug name *args:
+    cargo run -q -p cover-gen --release -- {{ image }} {{ slug }} {{ name }} {{ args }}
+
 # Check code: formatting, compilation, linting, and commit signature
 check:
     cargo +nightly fmt --all -- --check

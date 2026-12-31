@@ -1,0 +1,9 @@
+[package]
+name = "cover-gen"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+webp = { version = "0.3", default-features = false }
+png = "0.18"

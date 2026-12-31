@@ -1,5 +1,5 @@
 [workspace]
-members = ["jatai", "blog-gen", "chip8-wasm"]
+members = ["jatai", "blog-gen", "chip8-wasm", "cover-gen"]
 
 [package]
 name = "portfolio"
