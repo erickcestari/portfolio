@@ -4,7 +4,7 @@
 // fuzzer: a few characters take a random bit flip, fewer each frame, until
 // the title settles back to itself. Not for readers who ask for less motion.
 //
-// The tags filter the list: a click on "eclair", "OOM" or "fixed" shows only
+// The tags filter the list: a click on "eclair", "OOM", "BOLT 2" or "fixed" shows only
 // the posts that share it, and the address keeps it (?tag=eclair), so a
 // filtered list can be shared or reloaded.
 

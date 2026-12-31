@@ -5,7 +5,8 @@ block: 945397
 description: BOLT 12 is rolling out everywhere, and the onion message rate limits we ship today protect the node but not the network. This post explains the attack and four ways to mitigate it.
 slug: onion-message-jamming
 target: Lightning Network
-bug: jamming
+bug: jamming, DoS
+bolt: 4
 status: open
 ---
 

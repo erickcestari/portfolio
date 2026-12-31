@@ -948,8 +948,9 @@ sup.footnote-reference a {
     outline-offset: 2px;
 }
 
-/* Inline-block, so an underlined tag does not underline its separator. */
-.post-list-tag + .post-list-tag::before {
+/* Inline-block, so an underlined tag does not underline its separator. After
+   the tag, so a wrapped line does not start with one. */
+.post-list-tag:not(:last-child)::after {
     content: "\00b7";
     display: inline-block;
     margin: 0 0.55em;

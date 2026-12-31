@@ -5,7 +5,8 @@ block: 982384
 description: lightning-kmp allocated the length declared by a TLV field before checking that the bytes were there. A 6-byte payload inside an onion message made phoenixd v0.6.1 allocate about 2 GB, and Linux killed it when it had 2 GB of RAM or less. Two messages in a row killed it with 4 GB. Fixed in v1.10.5.
 slug: lightning-kmp-oom
 target: lightning-kmp
-bug: OOM
+bug: OOM, DoS
+bolt: 1, 4
 status: fixed in v1.10.5
 ---
 

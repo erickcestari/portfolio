@@ -5,7 +5,8 @@ block: 969369
 description: eclair opened a channel for any peer as fundee, derived its id from a funding transaction the peer named but never had to broadcast, and wrote it to disk. Two id-tracking bugs let one connection bury an unbounded number of these never-funded channels past the rate limiter until the node ran out of memory, then crash-looped on every restart. Fixed in v0.14.1.
 slug: eclair-oom-pending-channels
 target: eclair
-bug: OOM
+bug: OOM, DoS
+bolt: 2
 status: fixed in v0.14.1
 ---
 

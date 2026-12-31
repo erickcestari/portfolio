@@ -5,7 +5,8 @@ block: 964066
 description: Core Lightning answered every ping and gossip query even when the peer refused to read the replies. One connection could grow the outgoing queue until the node ran out of memory. Fixed in v25.09.
 slug: ping-flood-oom
 target: Core Lightning
-bug: OOM
+bug: OOM, DoS
+bolt: 1, 7
 status: fixed in v25.09
 ---
 

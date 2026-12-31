@@ -5,7 +5,7 @@ block: 969228
 description: btcd gave each P2P message type its own size limit, but alert, cfcheckpt, and reject fell back to the global 32 MiB maximum, and the node allocated a buffer of the declared length for each one. Enough peers sending maximum-size messages exhausted RAM and swap until the node was OOM-killed. Fixed in v0.26.0.
 slug: btcd-reject-oom
 target: btcd
-bug: OOM
+bug: OOM, DoS
 status: fixed in v0.26.0
 ---
 

@@ -36,12 +36,14 @@ struct Post {
     /// Post list columns: what was broken, how, and where it stands now
     /// ("fixed in v0.14.1", "open"). Empty for posts that are not findings.
     target: String,
-    bug: String,
+    bugs: Vec<String>,
     status: String,
+    /// Numbers of the BOLTs that define what broke, when there are any.
+    bolts: Vec<u8>,
     /// Advisory details, shown when given: affected versions and CVE ids, as
     /// written in the frontmatter.
     affected: String,
-    cve: String,
+    cves: Vec<String>,
     /// The day the finding was reported: the first date of the post's Timeline.
     reported: Option<String>,
     /// Bitcoin block height on the publication date.
@@ -55,6 +57,20 @@ struct Post {
     html: String,
     toc: String,
     reading_time: u32,
+}
+
+impl Post {
+    /// What the post is about: the target, the kinds of bug and the BOLTs.
+    /// The status is apart, since it is grouped by state.
+    fn topics(&self) -> Vec<String> {
+        let target = Some(&self.target).filter(|t| !t.is_empty());
+        target
+            .into_iter()
+            .chain(&self.bugs)
+            .cloned()
+            .chain(self.bolts.iter().map(|n| format!("BOLT {n}")))
+            .collect()
+    }
 }
 
 /// An image's file name, and its pixel size when `imagesize` reads the format,
@@ -257,10 +273,11 @@ fn parse_source(raw: &str, default_slug: &str, hl: &Highlighter) -> Result<Post,
     let mut description = String::new();
     let mut slug = default_slug.to_string();
     let mut target = String::new();
-    let mut bug = String::new();
+    let mut bugs = Vec::new();
+    let mut bolts = Vec::new();
     let mut status = String::new();
     let mut affected = String::new();
-    let mut cve = String::new();
+    let mut cves = Vec::new();
     let mut block = None;
 
     for line in meta.lines() {
@@ -279,10 +296,17 @@ fn parse_source(raw: &str, default_slug: &str, hl: &Highlighter) -> Result<Post,
             "description" => description = val,
             "slug" => slug = val,
             "target" => target = val,
-            "bug" => bug = val,
+            "bug" => bugs = comma_list(&val),
+            "bolt" => {
+                bolts = comma_list(&val)
+                    .iter()
+                    .map(|n| n.parse::<u8>())
+                    .collect::<Result<_, _>>()
+                    .map_err(|_| format!("frontmatter bolt is not a list of numbers: {val:?}"))?;
+            }
             "status" => status = val,
             "affected" => affected = val,
-            "cve" => cve = val,
+            "cve" => cves = comma_list(&val),
             "block" => {
                 let height = val
                     .parse::<u64>()
@@ -311,10 +335,11 @@ fn parse_source(raw: &str, default_slug: &str, hl: &Highlighter) -> Result<Post,
         date,
         description,
         target,
-        bug,
+        bugs,
         status,
+        bolts,
         affected,
-        cve,
+        cves,
         reported,
         block,
         number: 0,
@@ -324,6 +349,15 @@ fn parse_source(raw: &str, default_slug: &str, hl: &Highlighter) -> Result<Post,
         toc,
         reading_time,
     })
+}
+
+/// The items of a frontmatter value like "OOM, DoS".
+fn comma_list(val: &str) -> Vec<String> {
+    val.split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// The image in a post's directory named `{role}.*` or `*-{role}.*`;
@@ -690,8 +724,12 @@ fn render_advisory(p: &Post) -> String {
     if !p.target.is_empty() {
         rows.push(("target", escape_html(&p.target)));
     }
-    if !p.bug.is_empty() {
-        rows.push(("issue", escape_html(&p.bug)));
+    if !p.bugs.is_empty() {
+        rows.push(("issue", escape_html(&p.bugs.join(", "))));
+    }
+    if !p.bolts.is_empty() {
+        let numbers: Vec<String> = p.bolts.iter().map(u8::to_string).collect();
+        rows.push(("bolt", numbers.join(", ")));
     }
     if !p.affected.is_empty() {
         rows.push(("affected", escape_html(&p.affected)));
@@ -706,12 +744,10 @@ fn render_advisory(p: &Post) -> String {
             ),
         ));
     }
-    if !p.cve.is_empty() {
+    if !p.cves.is_empty() {
         let links: Vec<String> = p
-            .cve
-            .split(',')
-            .map(str::trim)
-            .filter(|id| !id.is_empty())
+            .cves
+            .iter()
             .map(|id| {
                 let id = escape_html(id);
                 format!("<a href=\"https://www.cve.org/CVERecord?id={id}\">{id}</a>")
@@ -808,9 +844,9 @@ fn render_post(tmpl: &str, p: &Post, older: Option<&Post>, newer: Option<&Post>)
 fn render_post_list(tmpl: &str, posts: &[&Post]) -> String {
     let mut rows = String::from("<ol class=\"post-list\">\n");
     for p in posts {
-        let mut tags: Vec<String> = [&p.target, &p.bug]
-            .into_iter()
-            .filter(|t| !t.is_empty())
+        let mut tags: Vec<String> = p
+            .topics()
+            .iter()
             .map(|t| {
                 let t = escape_html(t);
                 format!("<span class=\"post-list-tag\" data-tag=\"{t}\">{t}</span>")
@@ -985,7 +1021,7 @@ mod tests {
     }
 
     const FINDING: &str = "---\ntitle: Crashing a <node>\ndate: 2026-09-30\n\
-target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n";
+target: eclair\nbug: OOM, DoS\nbolt: 1, 2\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n";
 
     #[test]
     fn a_cover_holds_its_own_size() {
@@ -1045,7 +1081,8 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     fn post_list_fields_come_from_the_frontmatter() {
         let p = post(FINDING).unwrap();
         assert_eq!(p.target, "eclair");
-        assert_eq!(p.bug, "OOM");
+        assert_eq!(p.bugs, ["OOM", "DoS"]);
+        assert_eq!(p.bolts, [1, 2]);
         assert_eq!(p.status, "fixed in v0.14.1");
         assert_eq!(p.block, Some(969_369));
     }
@@ -1060,6 +1097,15 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     }
 
     #[test]
+    fn a_bolt_that_is_not_a_number_is_refused() {
+        let bad = FINDING.replace("bolt: 1, 2", "bolt: 1, two");
+        let Err(e) = post(&bad) else {
+            panic!("a non-numeric bolt must be refused");
+        };
+        assert!(e.contains("bolt"));
+    }
+
+    #[test]
     fn a_post_list_row_shows_number_findings_and_block() {
         let mut p = post(FINDING).unwrap();
         p.number = 4;
@@ -1070,6 +1116,8 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
         ));
         assert!(html.contains("data-tag=\"eclair\">eclair</span>"));
         assert!(html.contains("data-tag=\"OOM\">OOM</span>"));
+        assert!(html.contains("data-tag=\"DoS\">DoS</span>"));
+        assert!(html.contains("data-tag=\"BOLT 2\">BOLT 2</span>"));
         assert!(html.contains("post-list-status is-fixed\" data-tag=\"fixed\">fixed in v0.14.1"));
         assert!(html.contains("<span class=\"post-list-block\">block 969,369<"));
     }
@@ -1084,7 +1132,7 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\nblock: 969369\n---\nBody.\n"
     }
 
     const DISCLOSED: &str = "---\ntitle: Crashing a node\ndate: 2026-09-30\n\
-target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\n\
+target: eclair\nbug: OOM, DoS\nbolt: 1, 2\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\n\
 - **2026-07-04:** Reported privately.\n- **2026-09-30:** Public disclosure.\n";
 
     #[test]
@@ -1093,7 +1141,8 @@ target: eclair\nbug: OOM\nstatus: fixed in v0.14.1\n---\nBody.\n\n## Timeline\n\
         assert_eq!(p.reported.as_deref(), Some("2026-07-04"));
         let html = render_advisory(&p);
         assert!(html.contains("<dt>target</dt><dd>eclair</dd>"));
-        assert!(html.contains("<dt>issue</dt><dd>OOM</dd>"));
+        assert!(html.contains("<dt>issue</dt><dd>OOM, DoS</dd>"));
+        assert!(html.contains("<dt>bolt</dt><dd>1, 2</dd>"));
         assert!(html.contains("<dd><span class=\"is-fixed\">fixed in v0.14.1</span></dd>"));
         assert!(html.contains("<dt>reported</dt><dd>2026-07-04</dd>"));
         assert!(html.contains("2026-09-30 <span class=\"advisory-gap\">(88 days later)</span>"));

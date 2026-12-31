@@ -24,12 +24,10 @@ pub fn render_home(home_tmpl: &str, posts: &[&Post]) -> Result<String, String> {
     out.push_str("POSTS\n\n");
     for p in posts {
         out.push_str(&format!("{:03}  {}  {}\n", p.number, p.date, p.title));
-        let tags = [&p.target, &p.bug, &p.status];
-        let tags: Vec<&str> = tags
-            .into_iter()
-            .map(String::as_str)
-            .filter(|t| !t.is_empty())
-            .collect();
+        let mut tags = p.topics();
+        if !p.status.is_empty() {
+            tags.push(p.status.clone());
+        }
         if !tags.is_empty() {
             out.push_str(&format!("     {}\n", tags.join(", ")));
         }
